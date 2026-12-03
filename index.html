@@ -1329,7 +1329,7 @@
         </div>
 
         <div id="list-filter-shell" class="list-filter-shell">
-          <button type="button" class="list-filter-summary w-full text-left" onclick="toggleListFilters()">
+          <button type="button" class="list-filter-summary w-full text-left" aria-controls="list-filter-body" aria-expanded="true" onclick="toggleListFilters()">
             <div class="min-w-0">
               <p id="filter-summary-title" class="text-sm font-semibold text-bark/85 truncate">Filtros</p>
               <p id="filter-summary-subtitle" class="text-xs text-bark/50 mt-0.5 truncate">0 locais encontrados</p>
@@ -2825,7 +2825,10 @@
     let nearMeActive = false;
     let userLocation = null;
     let listFiltersExpanded = true;
+    let listFiltersCollapsedByScroll = false;
     let lastListScrollY = 0;
+    const LIST_FILTER_COLLAPSE_Y = 220;
+    const LIST_FILTER_REOPEN_Y = 120;
     let googlePlacesAutocomplete = null;
     let googlePlacesReady = false;
     let detailNavigationContexts = {};
@@ -4016,12 +4019,14 @@
       }
     }
 
-    function setListFiltersExpanded(expanded) {
+    function setListFiltersExpanded(expanded, { byScroll = false } = {}) {
       listFiltersExpanded = expanded;
+      listFiltersCollapsedByScroll = !expanded && byScroll;
       const shell = document.getElementById('list-filter-shell');
 
       if (shell) {
         shell.classList.toggle('collapsed', !expanded);
+        shell.querySelector('.list-filter-summary')?.setAttribute('aria-expanded', String(expanded));
 
         if (expanded && window.scrollY > 140) {
           shell.classList.add('floating-open');
@@ -4063,14 +4068,16 @@
       const listView = document.getElementById('view-list');
       if (!listView || listView.classList.contains('hidden')) return;
 
-      const currentY = window.scrollY || 0;
-      const scrollingDown = currentY > lastListScrollY;
-
-      if (scrollingDown && currentY > 220 && listFiltersExpanded) {
-        setListFiltersExpanded(false);
-      }
-
+      const currentY = Math.max(0, window.scrollY || 0);
+      const previousY = lastListScrollY;
       lastListScrollY = currentY;
+
+      if (currentY > previousY && currentY > LIST_FILTER_COLLAPSE_Y && listFiltersExpanded) {
+        setListFiltersExpanded(false, { byScroll: true });
+      } else if (currentY < previousY && currentY <= LIST_FILTER_REOPEN_Y && listFiltersCollapsedByScroll) {
+        // Keep the search criteria; only restore the filter panel itself.
+        setListFiltersExpanded(true);
+      }
     }
 
     function getDistanceKmFromUser(loc) {
@@ -7829,7 +7836,8 @@ function showView(view) {
     renderCards('cards-list', getFiltered());
     setupHorizontalCategoryScroll();
 
-    if (window.scrollY < 120) {
+    lastListScrollY = Math.max(0, window.scrollY || 0);
+    if (lastListScrollY <= LIST_FILTER_REOPEN_Y) {
       setListFiltersExpanded(true);
     }
   }
