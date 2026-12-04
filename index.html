@@ -564,6 +564,9 @@
     }
 
 
+    .home-place-grid[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home-place-grid[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
     .list-filter-shell {
       position: sticky;
       top: 82px;
@@ -1136,7 +1139,7 @@
             Adicionar o teu
           </button>
         </div>
-        <div id="cards-recent" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="cards-recent" class="home-place-grid grid gap-4"></div>
         <div class="mt-5 text-center"><button type="button" onclick="showView('list')" class="inline-flex items-center gap-2 rounded-full border border-sage px-5 py-2.5 text-sm font-semibold text-sage hover:bg-sand transition">Ver mais locais <i data-lucide="arrow-right" class="w-4 h-4"></i></button></div>
       </section>
 
@@ -1145,7 +1148,7 @@
           <h2 class="font-display text-xl font-bold">Mais confirmados pela comunidade</h2>
           <span class="text-sm text-bark/55">Locais com mais confiança</span>
         </div>
-        <div id="cards-top" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="cards-top" class="home-place-grid grid gap-4"></div>
         <div class="mt-5 text-center"><button type="button" onclick="showView('list')" class="inline-flex items-center gap-2 rounded-full border border-sage px-5 py-2.5 text-sm font-semibold text-sage hover:bg-sand transition">Ver mais locais <i data-lucide="arrow-right" class="w-4 h-4"></i></button></div>
       </section>
       <section class="max-w-6xl mx-auto px-5 pb-8">
@@ -4745,9 +4748,41 @@
       lucide.createIcons();
     }
 
+    const homeTabletLayout = window.matchMedia('(min-width: 640px)');
+    const homeDesktopLayout = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+    let renderedHomeColumns = 0;
+
+    function getHomeCardLayout() {
+      if (homeDesktopLayout.matches) return { columns: 3, limit: 6 };
+      if (homeTabletLayout.matches) return { columns: 2, limit: 4 };
+      return { columns: 1, limit: 3 };
+    }
+
+    function renderHomePlaceCards() {
+      const { columns, limit } = getHomeCardLayout();
+      renderedHomeColumns = columns;
+      for (const id of ['cards-recent', 'cards-top']) {
+        const grid = document.getElementById(id);
+        if (grid) grid.dataset.columns = columns;
+      }
+      renderCards('cards-recent', getRecentLocations(limit));
+      renderCards('cards-top', getTopConfirmedLocations(limit));
+    }
+
+    function updateHomeCardLayout() {
+      const home = document.getElementById('view-home');
+      if (home && !home.classList.contains('hidden') && renderedHomeColumns !== getHomeCardLayout().columns) {
+        renderHomePlaceCards();
+      }
+    }
+
+    for (const query of [homeTabletLayout, homeDesktopLayout]) {
+      if (query.addEventListener) query.addEventListener('change', updateHomeCardLayout);
+      else if (query.addListener) query.addListener(updateHomeCardLayout);
+    }
+
     function renderHomeSections() {
-      renderCards('cards-recent', getRecentLocations(3));
-      renderCards('cards-top', getTopConfirmedLocations(3));
+      renderHomePlaceCards();
       initializeCuratorFeed();
       renderHomeDogExplorers();
       updateCommunityStats();
