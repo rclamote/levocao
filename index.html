@@ -1332,7 +1332,7 @@
         </div>
 
         <div id="list-filter-shell" class="list-filter-shell">
-          <button type="button" class="list-filter-summary w-full text-left" onclick="toggleListFilters()">
+          <button type="button" class="list-filter-summary w-full text-left" aria-controls="list-filter-body" aria-expanded="true" onclick="toggleListFilters()">
             <div class="min-w-0">
               <p id="filter-summary-title" class="text-sm font-semibold text-bark/85 truncate">Filtros</p>
               <p id="filter-summary-subtitle" class="text-xs text-bark/50 mt-0.5 truncate">0 locais encontrados</p>
@@ -1434,6 +1434,7 @@
                 <button type="button" onclick="toggleFeatureFilter('room')" class="filter-chip-btn text-sm px-4 py-2 rounded-full bg-white border border-sand font-medium" data-feature-filter="room">🛏️ Pode ficar no quarto</button>
                 <button type="button" onclick="toggleFeatureFilter('lodgingFenced')" class="filter-chip-btn text-sm px-4 py-2 rounded-full bg-white border border-sand font-medium" data-feature-filter="lodgingFenced">🔒 Espaço exterior vedado</button>
               </div>
+          <div id="lodging-filter-options" class="hidden mt-3 grid gap-2 sm:grid-cols-3"></div>
             </div>
 
             <div class="filter-actions-row flex justify-between gap-3">
@@ -2175,6 +2176,7 @@
             <p class="text-xs text-bark/45 mb-3">Escolhe só o que tens a certeza. O resto pode ficar nas notas.</p>
             <div id="edit-features" class="feature-groups"></div>
           </div>
+            <div id="edit-lodging-policy" class="hidden rounded-xl border border-sand p-3 space-y-3"></div>
 
           <div class="flex flex-col sm:flex-row gap-3 pt-2">
             <button type="submit" class="flex-1 bg-sage text-cream font-semibold py-3 rounded-full shadow-md hover:bg-moss transition active:scale-95">
@@ -2826,7 +2828,10 @@
     let nearMeActive = false;
     let userLocation = null;
     let listFiltersExpanded = true;
+    let listFiltersCollapsedByScroll = false;
     let lastListScrollY = 0;
+    const LIST_FILTER_COLLAPSE_Y = 220;
+    const LIST_FILTER_REOPEN_Y = 120;
     let googlePlacesAutocomplete = null;
     let googlePlacesReady = false;
     let detailNavigationContexts = {};
@@ -3299,6 +3304,7 @@
       currentFilter = currentGuideCategory || null;
       currentSearch = '';
       currentFeatureFilters = [];
+      clearLodgingFilters();
       currentMunicipalityFilter = '';
       currentLocalityFilter = '';
       nearMeActive = false;
@@ -3698,6 +3704,232 @@
       return filter.aliases.some(alias => features.includes(alias));
     }
 
+    // Persist verified lodging conditions in the existing features list as readable
+    // facts. Absence means unknown, so a legacy listing never gains a new claim.
+    const LODGING_TAG = {
+      dogs: 'Máximo de cães: ', small: 'Máximo de cães pequenos: ',
+      medium: 'Máximo de cães médios: ', large: 'Máximo de cães grandes: ',
+      kg: 'Peso máximo por cão (kg): ', noWeight: 'Sem limite de peso',
+      fenced: '🔒 Espaço exterior vedado', exteriorPrivate: 'Exterior vedado privado',
+      exteriorShared: 'Exterior vedado partilhado', pool: 'Piscina',
+      poolPrivate: 'Piscina privada', poolShared: 'Piscina partilhada', noPool: 'Sem piscina',
+      poolArea: 'Cão permitido junto à piscina', noPoolArea: 'Cão não permitido junto à piscina',
+      poolSwim: 'Cão pode nadar na piscina', noPoolSwim: 'Cão não pode nadar na piscina'
+    };
+
+    let lodgingFilters = {};
+    let lodgingControlsReady = false;
+    const lodgingEnglish = () => /^\/en(?:\/|$)/.test(window.location.pathname);
+    const lodgingText = (pt, en) => lodgingEnglish() ? en : pt;
+
+    function parseLodgingPolicy(features = []) {
+      const tags = new Set(Array.isArray(features) ? features : []);
+      function positive(key, integer = true) {
+        const tag = [...tags].find(value => typeof value === 'string' && value.startsWith(LODGING_TAG[key]));
+        if (!tag) return null;
+        const value = Number(tag.slice(LODGING_TAG[key].length));
+        return Number.isFinite(value) && value > 0 && (!integer || Number.isSafeInteger(value)) ? value : null;
+      }
+      const exterior = tags.has(LODGING_TAG.exteriorPrivate) ? 'private'
+        : tags.has(LODGING_TAG.exteriorShared) ? 'shared' : '';
+      const poolType = tags.has(LODGING_TAG.noPool) ? 'no'
+        : tags.has(LODGING_TAG.poolPrivate) ? 'private'
+        : tags.has(LODGING_TAG.poolShared) ? 'shared'
+        : tags.has(LODGING_TAG.pool) ? 'yes' : '';
+      const policyFlag = (yes, no) => tags.has(LODGING_TAG[no]) ? 'no' : tags.has(LODGING_TAG[yes]) ? 'yes' : '';
+      return {
+        dogs: positive('dogs'), small: positive('small'), medium: positive('medium'), large: positive('large'),
+        kg: positive('kg', false), noWeight: tags.has(LODGING_TAG.noWeight),
+        exterior, poolType,
+        poolArea: poolType && poolType !== 'no' ? policyFlag('poolArea', 'noPoolArea') : '',
+        poolSwim: poolType && poolType !== 'no' ? policyFlag('poolSwim', 'noPoolSwim') : ''
+      };
+    }
+
+    function matchesLodgingFilters(policy, filters) {
+      const { count, size, weight, exterior, poolType, poolArea, poolSwim } = filters;
+      if (size) {
+        // An overall max never implies it applies to any specific size.
+        if (policy[size] === null || policy[size] === undefined || policy[size] < (count || 1)) return false;
+      } else if (count && Math.max(policy.dogs || 0, policy.small || 0, policy.medium || 0, policy.large || 0) < count) {
+        return false;
+      }
+      if (weight && !policy.noWeight && (policy.kg === null || policy.kg < weight)) return false;
+      if (exterior && policy.exterior !== exterior) return false;
+      if (poolType === 'yes' && !['yes', 'private', 'shared'].includes(policy.poolType)) return false;
+      if (poolType && poolType !== 'yes' && policy.poolType !== poolType) return false;
+      return (!poolArea || policy.poolArea === 'yes') && (!poolSwim || policy.poolSwim === 'yes');
+    }
+
+    function lodgingField(prefix, key, label, options, constraints = '') {
+      const id = prefix + key;
+      const fieldClass = 'w-full rounded-xl border border-sand bg-white px-2.5 py-2 text-sm';
+      return '<div><label class="block text-xs font-semibold mb-1" for="' + id + '">' + label + '</label>'
+        + (options
+          ? '<select class="' + fieldClass + '" id="' + id + '">' + options.map(([value, name]) =>
+              '<option value="' + value + '">' + name + '</option>').join('') + '</select>'
+          : '<input class="' + fieldClass + '" id="' + id + '" type="number" inputmode="decimal" ' + constraints + '>')
+        + '</div>';
+    }
+
+    function initLodgingFilters() {
+      const panel = document.getElementById('lodging-filter-options');
+      if (!panel || lodgingControlsReady) return;
+      lodgingControlsReady = true;
+      const t = lodgingText;
+      const any = ['', t('Qualquer', 'Any')];
+      const field = (key, label, options, constraints) => lodgingField('lodging-filter-', key, label, options, constraints);
+      const group = (name, body) => '<details class="rounded-xl border border-sand p-2.5"><summary class="cursor-pointer text-sm font-semibold text-sage">' +
+        name + '</summary><div class="mt-2 space-y-2">' + body + '</div></details>';
+      panel.innerHTML =
+        group(t('Cães', 'Dogs'), field('count', t('Número de cães', 'Number of dogs'), null, 'min="1" step="1"') +
+          field('size', t('Porte', 'Size'), [any, ['small', t('Pequeno', 'Small')], ['medium', t('Médio', 'Medium')], ['large', t('Grande', 'Large')]]) +
+          field('weight', t('Peso por cão (kg)', 'Weight per dog (kg)'), null, 'min="0.1" step="0.1"')) +
+        group(t('Exterior', 'Outdoors'), field('exterior', t('Exterior vedado', 'Fenced outdoor area'),
+          [any, ['private', t('Privado', 'Private')], ['shared', t('Partilhado', 'Shared')]])) +
+        group(t('Piscina', 'Pool'), field('poolType', t('Tipo de piscina', 'Pool type'),
+          [any, ['yes', t('Com piscina', 'With a pool')], ['private', t('Privada', 'Private')], ['shared', t('Partilhada', 'Shared')]]) +
+          '<label class="flex items-start gap-2 text-xs"><input id="lodging-filter-poolArea" class="mt-0.5 accent-sage" type="checkbox">' +
+          t('O cão pode estar junto à piscina', 'Dog allowed in pool area') + '</label>' +
+          '<label class="flex items-start gap-2 text-xs"><input id="lodging-filter-poolSwim" class="mt-0.5 accent-sage" type="checkbox">' +
+          t('O cão pode nadar na piscina', 'Dog allowed to swim in pool') + '</label>');
+      panel.addEventListener('change', () => {
+        for (const key of ['count', 'size', 'weight', 'exterior', 'poolType', 'poolArea', 'poolSwim']) {
+          const input = document.getElementById('lodging-filter-' + key);
+          lodgingFilters[key] = input.type === 'checkbox' ? input.checked : input.type === 'number'
+            ? (input.validity.valid && input.value ? input.valueAsNumber : null) : input.value;
+        }
+        renderCards('cards-list', getFiltered());
+      });
+    }
+
+    function clearLodgingFilters() {
+      lodgingFilters = {};
+      document.querySelectorAll('#lodging-filter-options input, #lodging-filter-options select').forEach(input => {
+        if (input.type === 'checkbox') input.checked = false;
+        else input.value = '';
+      });
+    }
+
+    function getLodgingFilterLabels() {
+      if (currentFilter !== 'Alojamento') return [];
+      const t = lodgingText;
+      const f = lodgingFilters;
+      const size = { small: t('Porte pequeno', 'Small dogs'), medium: t('Porte médio', 'Medium dogs'), large: t('Porte grande', 'Large dogs') };
+      return [
+        f.count && (f.count + ' ' + (f.count === 1 ? t('cão', 'dog') : t('cães', 'dogs'))),
+        size[f.size], f.weight && t('Cães de ', 'Dogs weighing ') + f.weight + ' kg',
+        f.exterior && (f.exterior === 'private' ? t('Exterior vedado privado', 'Private fenced area') : t('Exterior vedado partilhado', 'Shared fenced area')),
+        f.poolType && ({yes: t('Com piscina', 'With a pool'), private: t('Piscina privada', 'Private pool'), shared: t('Piscina partilhada', 'Shared pool')})[f.poolType],
+        f.poolArea && t('Cão junto à piscina', 'Dog allowed in pool area'),
+        f.poolSwim && t('Cão pode nadar', 'Dog allowed to swim')
+      ].filter(Boolean);
+    }
+
+    function initEditLodgingPolicy() {
+      const panel = document.getElementById('edit-lodging-policy');
+      if (!panel) return;
+      const unknown = ['', 'Por confirmar'];
+      const yesNo = [unknown, ['yes', 'Sim'], ['no', 'Não']];
+      const field = (key, title, choices, constraints) => lodgingField('edit-lodging-', key, title, choices, constraints);
+      panel.innerHTML = '<p class="text-sm font-semibold text-sage">Filtros de alojamento</p>' +
+        '<p class="text-xs text-bark/60">Preenche só os limites confirmados. O máximo por porte deve ser confirmado em conjunto com o número de cães.</p>' +
+        '<div class="grid gap-2 sm:grid-cols-2">' +
+          [['dogs', 'Máximo total de cães'], ['small', 'Máximo de cães pequenos'], ['medium', 'Máximo de cães médios'], ['large', 'Máximo de cães grandes']]
+            .map(([key, title]) => field(key, title, null, 'min="1" step="1"')).join('') +
+          field('kg', 'Peso máximo por cão (kg)', null, 'min="0.1" step="0.1"') +
+          '<label class="flex items-center gap-2 text-xs"><input type="checkbox" id="edit-lodging-noWeight"> Sem limite de peso (confirmado)</label>' +
+          field('exterior', 'Exterior vedado', [unknown, ['private', 'Privado'], ['shared', 'Partilhado']]) +
+          field('poolType', 'Piscina', [unknown, ['no', 'Sem piscina'], ['yes', 'Tem piscina, tipo por confirmar'], ['private', 'Privada'], ['shared', 'Partilhada']]) +
+          field('poolArea', 'Cão permitido junto à piscina', yesNo) +
+          field('poolSwim', 'Cão pode nadar na piscina', yesNo) + '</div>';
+      document.getElementById('edit-type').addEventListener('change', syncEditLodgingPolicy);
+      document.getElementById('edit-lodging-poolType').addEventListener('change', syncEditLodgingPolicy);
+      document.getElementById('edit-lodging-noWeight').addEventListener('change', syncEditLodgingPolicy);
+    }
+
+    function syncEditLodgingPolicy() {
+      const panel = document.getElementById('edit-lodging-policy');
+      const isLodging = document.getElementById('edit-type').value === 'Alojamento';
+      panel.classList.toggle('hidden', !isLodging);
+      panel.querySelectorAll('input, select').forEach(input => { input.disabled = !isLodging; });
+      const hasPool = ['yes', 'private', 'shared'].includes(document.getElementById('edit-lodging-poolType').value);
+      for (const key of ['poolArea', 'poolSwim']) document.getElementById('edit-lodging-' + key).disabled = !isLodging || !hasPool;
+      document.getElementById('edit-lodging-kg').disabled = !isLodging || document.getElementById('edit-lodging-noWeight').checked;
+    }
+
+    function fillEditLodgingPolicy(features) {
+      const policy = parseLodgingPolicy(features);
+      for (const [key, value] of Object.entries(policy)) {
+        const input = document.getElementById('edit-lodging-' + key);
+        if (input.type === 'checkbox') input.checked = value;
+        else input.value = value ?? '';
+      }
+      syncEditLodgingPolicy();
+    }
+
+    function encodeLodgingPolicy(policy) {
+      const t = LODGING_TAG;
+      const tags = ['dogs', 'small', 'medium', 'large'].flatMap(key => policy[key] ? [t[key] + policy[key]] : []);
+      if (policy.noWeight) tags.push(t.noWeight);
+      else if (policy.kg) tags.push(t.kg + policy.kg);
+      if (policy.exterior) tags.push(t.fenced, policy.exterior === 'private' ? t.exteriorPrivate : t.exteriorShared);
+      if (policy.poolType) tags.push({yes: t.pool, no: t.noPool, private: t.poolPrivate, shared: t.poolShared}[policy.poolType]);
+      if (['yes', 'private', 'shared'].includes(policy.poolType)) {
+        if (policy.poolArea) tags.push(policy.poolArea === 'yes' ? t.poolArea : t.noPoolArea);
+        if (policy.poolSwim) tags.push(policy.poolSwim === 'yes' ? t.poolSwim : t.noPoolSwim);
+      }
+      return tags;
+    }
+
+    function getEditLodgingTags() {
+      const policy = {};
+      for (const key of ['dogs', 'small', 'medium', 'large', 'kg', 'noWeight', 'exterior', 'poolType', 'poolArea', 'poolSwim']) {
+        const input = document.getElementById('edit-lodging-' + key);
+        if (!input.disabled) policy[key] = input.type === 'checkbox' ? input.checked : input.value.trim();
+      }
+      if (policy.dogs && ['small', 'medium', 'large'].some(key => policy[key] && Number(policy[key]) > Number(policy.dogs))) {
+        throw new Error('O máximo por porte não pode ultrapassar o máximo total de cães.');
+      }
+      if (policy.poolArea === 'no' && policy.poolSwim === 'yes') {
+        throw new Error('Confirma as regras: não é possível nadar se não for permitida a entrada na zona da piscina.');
+      }
+      return encodeLodgingPolicy(policy);
+    }
+
+    function formatLodgingFeature(feature) {
+      if (!lodgingEnglish() || typeof feature !== 'string') return feature;
+      const t = LODGING_TAG;
+      const numeric = {
+        dogs: 'Maximum dogs: ', small: 'Maximum small dogs: ', medium: 'Maximum medium dogs: ',
+        large: 'Maximum large dogs: ', kg: 'Maximum weight per dog (kg): '
+      };
+      for (const [key, prefix] of Object.entries(numeric)) {
+        if (feature.startsWith(t[key]) && /^\d+(?:\.\d+)?$/.test(feature.slice(t[key].length))) {
+          return prefix + feature.slice(t[key].length);
+        }
+      }
+      return ({
+        [t.exteriorPrivate]: 'Private fenced outdoor area', [t.exteriorShared]: 'Shared fenced outdoor area',
+        [t.noWeight]: 'No weight limit', [t.pool]: 'Pool', [t.noPool]: 'No pool',
+        [t.poolPrivate]: 'Private pool', [t.poolShared]: 'Shared pool',
+        [t.poolArea]: 'Dog allowed in pool area', [t.noPoolArea]: 'Dog not allowed in pool area',
+        [t.poolSwim]: 'Dog allowed to swim in pool', [t.noPoolSwim]: 'Dog not allowed to swim in pool'
+      })[feature] || feature;
+    }
+
+    function getLodgingCardPolicy(loc) {
+      if (loc.displayType !== 'Alojamento' || loc.dog_status !== 'yes') return '';
+      const p = parseLodgingPolicy(loc.features);
+      const t = lodgingText;
+      const limits = [
+        p.dogs && t('Até ' + p.dogs + (p.dogs === 1 ? ' cão' : ' cães'), 'Up to ' + p.dogs + (p.dogs === 1 ? ' dog' : ' dogs')),
+        p.large && t('Até ' + p.large + ' de porte grande', 'Up to ' + p.large + ' large dogs'),
+        p.kg && t('Até ' + p.kg + ' kg por cão', 'Up to ' + p.kg + ' kg per dog')
+      ].filter(Boolean);
+      return limits.length ? '<p class="mb-2 text-xs font-medium text-bark/75">' + limits.join(' · ') + '</p>' : '';
+    }
+
     function getFeatureFilterKeysForCategory(category) {
       return Object.keys(FEATURE_FILTERS).filter((key) => {
         const filter = FEATURE_FILTERS[key];
@@ -3712,6 +3944,10 @@
     function updateFeatureFilterPanel() {
       const panel = document.getElementById('feature-filter-panel');
       if (panel) panel.classList.toggle('hidden', !shouldShowFeatureFilters());
+      initLodgingFilters();
+      const lodgingPanel = document.getElementById('lodging-filter-options');
+      if (lodgingPanel) lodgingPanel.classList.toggle('hidden', currentFilter !== 'Alojamento');
+      if (currentFilter !== 'Alojamento') clearLodgingFilters();
 
       const allowedKeys = getFeatureFilterKeysForCategory(currentFilter);
       currentFeatureFilters = currentFeatureFilters.filter((key) => allowedKeys.includes(key));
@@ -3739,6 +3975,7 @@
 
     function clearFeatureFilters() {
       currentFeatureFilters = [];
+      clearLodgingFilters();
       updateFeatureFilterPanel();
       renderCards('cards-list', getFiltered());
     }
@@ -3749,7 +3986,7 @@
       if (currentDistrictFilter) count += 1;
       if (currentMunicipalityFilter) count += 1;
       if (currentLocalityFilter) count += 1;
-      count += currentFeatureFilters.length;
+      count += currentFeatureFilters.length + getLodgingFilterLabels().length;
       if (nearMeActive) count += 1;
       return count;
     }
@@ -3769,7 +4006,8 @@
         currentFeatureFilters.forEach(key => {
           if (FEATURE_FILTERS[key]) pieces.push(FEATURE_FILTERS[key].label);
         });
-        if (nearMeActive) pieces.push('Perto de mim');
+        pieces.push(...getLodgingFilterLabels());
+      if (nearMeActive) pieces.push('Perto de mim');
         title.textContent = pieces.length ? pieces.join(' · ') : 'Filtros';
       }
 
@@ -3784,12 +4022,14 @@
       }
     }
 
-    function setListFiltersExpanded(expanded) {
+    function setListFiltersExpanded(expanded, { byScroll = false } = {}) {
       listFiltersExpanded = expanded;
+      listFiltersCollapsedByScroll = !expanded && byScroll;
       const shell = document.getElementById('list-filter-shell');
 
       if (shell) {
         shell.classList.toggle('collapsed', !expanded);
+        shell.querySelector('.list-filter-summary')?.setAttribute('aria-expanded', String(expanded));
 
         if (expanded && window.scrollY > 140) {
           shell.classList.add('floating-open');
@@ -3812,6 +4052,7 @@
     function clearAllListFilters() {
       currentFilter = null;
       currentFeatureFilters = [];
+      clearLodgingFilters();
       nearMeActive = false;
       userLocation = null;
       currentDistrictFilter = '';
@@ -3830,14 +4071,16 @@
       const listView = document.getElementById('view-list');
       if (!listView || listView.classList.contains('hidden')) return;
 
-      const currentY = window.scrollY || 0;
-      const scrollingDown = currentY > lastListScrollY;
-
-      if (scrollingDown && currentY > 220 && listFiltersExpanded) {
-        setListFiltersExpanded(false);
-      }
-
+      const currentY = Math.max(0, window.scrollY || 0);
+      const previousY = lastListScrollY;
       lastListScrollY = currentY;
+
+      if (currentY > previousY && currentY > LIST_FILTER_COLLAPSE_Y && listFiltersExpanded) {
+        setListFiltersExpanded(false, { byScroll: true });
+      } else if (currentY < previousY && currentY <= LIST_FILTER_REOPEN_Y && listFiltersCollapsedByScroll) {
+        // Keep the search criteria; only restore the filter panel itself.
+        setListFiltersExpanded(true);
+      }
     }
 
     function getDistanceKmFromUser(loc) {
@@ -3903,6 +4146,7 @@
       clearSearchState();
       currentFilter = null;
       currentFeatureFilters = [];
+      clearLodgingFilters();
       currentDistrictFilter = '';
       currentMunicipalityFilter = '';
       currentLocalityFilter = '';
@@ -3975,8 +4219,10 @@
         const matchFeatures = currentFeatureFilters.length === 0 ||
           currentFeatureFilters.every(filterKey => locationHasFeatureFilter(loc, filterKey));
         const matchNearMe = !nearMeActive || hasValidCoordinates(loc);
+        const matchLodging = currentFilter !== 'Alojamento' || !Object.values(lodgingFilters).some(Boolean) ||
+          (loc.dog_status === 'yes' && matchesLodgingFilters(parseLodgingPolicy(loc.features), lodgingFilters));
 
-        return matchCat && matchSearch && matchDistrict && matchMunicipality && matchLocality && matchFeatures && matchNearMe;
+        return matchCat && matchSearch && matchDistrict && matchMunicipality && matchLocality && matchFeatures && matchNearMe && matchLodging;
       });
 
       if (nearMeActive && userLocation) {
@@ -4662,6 +4908,8 @@
               ${primaryFeature ? `<span class="card-feature-line ${primaryFeature.className}">${primaryFeature.text}</span>` : ''}
             </div>
 
+            ${getLodgingCardPolicy(loc)}
+
             ${trustBadge ? `
               <div class="card-trust-line ${trustBadge.className} mb-3">
                 <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/75">
@@ -4726,7 +4974,16 @@
       const resultsCount = document.getElementById('results-count');
 
       if (targetId === 'cards-list') {
-        if (noResults) noResults.classList.toggle('hidden', locs.length > 0);
+        if (noResults) {
+          noResults.classList.toggle('hidden', locs.length > 0);
+          const isFiltered = getActiveFilterCount() > 0;
+          noResults.querySelector('p').textContent = isFiltered
+            ? lodgingText('Nenhum local corresponde aos filtros selecionados.', 'No places match the selected filters.')
+            : lodgingText('Ainda não temos locais nesta zona 😕', 'There are no places in this area yet 😕');
+          noResults.querySelector('p + p').textContent = isFiltered
+            ? lodgingText('Experimenta retirar um filtro ou alargar a zona.', 'Try removing a filter or expanding the area.')
+            : lodgingText('Ajuda-nos a construir e adiciona o primeiro local.', 'Help us grow and add the first place.');
+        }
 
         if (resultsRegion) {
           if (locs.length > 0) {
@@ -4974,6 +5231,7 @@
       currentMunicipalityFilter = loc.municipality;
       currentLocalityFilter = '';
       currentFeatureFilters = [];
+      clearLodgingFilters();
       nearMeActive = false;
       userLocation = null;
 
@@ -5206,7 +5464,7 @@
               <div class="bg-white border border-sand rounded-xl p-4 space-y-3">
                 <p class="font-medium text-sm text-bark">Condições úteis</p>
                 <div class="flex flex-wrap gap-2">
-                  ${loc.features.map((feature) => `<span class="text-xs bg-sage/10 text-sage font-medium px-3 py-1.5 rounded-full">${feature}</span>`).join('')}
+                  ${loc.features.map((feature) => `<span class="text-xs bg-sage/10 text-sage font-medium px-3 py-1.5 rounded-full">${formatLodgingFeature(feature)}</span>`).join('')}
                 </div>
               </div>` : ''}
 
@@ -6502,6 +6760,7 @@ async function loadWhatsAppAdminStats() {
       document.querySelectorAll('#edit-features input[type="checkbox"]').forEach((checkbox) => {
         checkbox.checked = itemFeatures.includes(checkbox.value);
       });
+      fillEditLodgingPolicy(itemFeatures);
 
       resetEditWhatsAppFields();
       const whatsappSection = document.getElementById('edit-whatsapp-section');
@@ -6872,7 +7131,15 @@ async function loadWhatsAppAdminStats() {
       const notes = document.getElementById('edit-notes').value.trim();
       const website = document.getElementById('edit-website').value.trim();
       const emoji = document.getElementById('edit-emoji').value.trim() || '📍';
-      const features = Array.from(document.querySelectorAll('#edit-features input:checked')).map((input) => input.value);
+      let features = Array.from(document.querySelectorAll('#edit-features input:checked')).map((input) => input.value);
+      if (type === 'Alojamento') {
+        try {
+          features = [...new Set([...features, ...getEditLodgingTags()])];
+        } catch (error) {
+          alert(error.message);
+          return;
+        }
+      }
       let photo_url = document.getElementById('edit-photo-url')?.value || null;
       let whatsappPayload = null;
 
@@ -7557,6 +7824,7 @@ function resetHomeState() {
   currentMunicipalityFilter = '';
   currentLocalityFilter = '';
   currentFeatureFilters = [];
+  clearLodgingFilters();
   currentGuide = null;
   currentGuideCategory = '';
   nearMeActive = false;
@@ -7603,7 +7871,8 @@ function showView(view) {
     renderCards('cards-list', getFiltered());
     setupHorizontalCategoryScroll();
 
-    if (window.scrollY < 120) {
+    lastListScrollY = Math.max(0, window.scrollY || 0);
+    if (lastListScrollY <= LIST_FILTER_REOPEN_Y) {
       setListFiltersExpanded(true);
     }
   }
@@ -7717,6 +7986,7 @@ function showView(view) {
 
       buildFeaturesCheckboxes('sg-features', 'sg-feature');
       buildFeaturesCheckboxes('edit-features', 'edit-feature');
+      initEditLodgingPolicy();
 
       getVisitorId();
       setMacImage();
