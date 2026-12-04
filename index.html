@@ -3051,26 +3051,34 @@
 
         if (error) throw error;
 
-        const englishTranslations = await loadEnglishPlaceTranslations();
-        locations = (data || []).map((row) => {
-          const place = normalizePlace(row);
-          const translation = englishTranslations[String(place.id)];
-          if (translation?.description) place.desc = translation.description;
-          if (translation?.notes) place.notes = translation.notes;
-          return place;
-        });
+        if (!Array.isArray(data) || !data.length) throw new Error('Catálogo sem locais na resposta');
+        locations = data.map(normalizePlace);
+        placesLoaded = true;
+        renderZoneFilters();
 
-        await Promise.all([
+        // Start showing places immediately; votes, translations and contacts enrich them later.
+        renderHomeSections();
+        renderCards('cards-list', getFiltered());
+        updateAdminCounts();
+
+        if (loading) loading.classList.add('hidden');
+        const loadedLocations = locations;
+        const [translationResult] = await Promise.allSettled([
+          loadEnglishPlaceTranslations(),
           loadConfirmationSummary(),
           loadUserVotes(),
           loadPublicWhatsAppContacts()
         ]);
+        if (locations !== loadedLocations) return;
 
-        placesLoaded = true;
-        renderZoneFilters();
+        const translations = translationResult.status === 'fulfilled' ? translationResult.value : {};
+        for (const place of loadedLocations) {
+          const translation = translations[String(place.id)];
+          if (translation?.description) place.desc = translation.description;
+          if (translation?.notes) place.notes = translation.notes;
+        }
         renderHomeSections();
         renderCards('cards-list', getFiltered());
-        updateAdminCounts();
       } catch (error) {
         console.error('Erro ao carregar locais:', error);
         alert('Não foi possível carregar os locais do Supabase.');
@@ -7373,6 +7381,7 @@ async function showView(view) {
         return;
       }
 
+      const catalogueRequest = loadPlacesFromSupabase();
       await restoreSession();
 
       supabaseClient.auth.onAuthStateChange((event, session) => {
@@ -7444,10 +7453,8 @@ async function showView(view) {
         });
       }
 
-      await Promise.all([
-        loadPlacesFromSupabase(),
-        loadPublicDogExplorers()
-      ]);
+      void loadPublicDogExplorers().catch(console.warn);
+      await catalogueRequest;
       if (isSuggestPath()) {
         showView('suggest');
       } else if (!openLocalFromUrlParam()) {
