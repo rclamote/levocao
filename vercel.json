@@ -11,9 +11,19 @@
     },
     "api/sitemap.js": {
       "includeFiles": "translations/places-en.json"
+    },
+    "api/home.js": {
+      "includeFiles": "index.html"
+    },
+    "api/admin-ui.js": {
+      "includeFiles": "index.html"
     }
   },
   "rewrites": [
+    {
+      "source": "/",
+      "destination": "/api/home"
+    },
     {
       "source": "/local/:slug",
       "destination": "/api/local?slug=:slug"
