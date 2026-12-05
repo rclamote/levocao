@@ -11,60 +11,69 @@
     },
     "api/sitemap.js": {
       "includeFiles": "translations/places-en.json"
+    },
+    "api/home.js": {
+      "includeFiles": "index.html"
+    },
+    "api/admin-ui.js": {
+      "includeFiles": "index.html"
     }
   },
-  "rewrites": [
+  "routes": [
     {
-      "source": "/local/:slug",
-      "destination": "/api/local?slug=:slug"
+      "src": "^/$",
+      "dest": "/api/home"
     },
     {
-      "source": "/onde-levar-o-cao-no-algarve",
-      "destination": "/api/guide?slug=onde-levar-o-cao-no-algarve"
+      "handle": "filesystem"
     },
     {
-      "source": "/onde-levar-o-cao-no-alentejo",
-      "destination": "/api/guide?slug=onde-levar-o-cao-no-alentejo"
+      "src": "^/local/([^/]+)/?$",
+      "dest": "/api/local?slug=$1"
     },
     {
-      "source": "/onde-levar-o-cao-em-lisboa",
-      "destination": "/api/guide?slug=onde-levar-o-cao-em-lisboa"
+      "src": "^/onde-levar-o-cao-no-algarve/?$",
+      "dest": "/api/guide?slug=onde-levar-o-cao-no-algarve"
     },
     {
-      "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "src": "^/onde-levar-o-cao-no-alentejo/?$",
+      "dest": "/api/guide?slug=onde-levar-o-cao-no-alentejo"
     },
     {
-      "source": "/en",
-      "destination": "/api/en"
+      "src": "^/onde-levar-o-cao-em-lisboa/?$",
+      "dest": "/api/guide?slug=onde-levar-o-cao-em-lisboa"
     },
     {
-      "source": "/en/",
-      "destination": "/api/en"
+      "src": "^/sitemap.xml/?$",
+      "dest": "/api/sitemap"
     },
     {
-      "source": "/en/local/:slug",
-      "destination": "/api/local?slug=:slug&lang=en"
+      "src": "^/en/?$",
+      "dest": "/api/en"
     },
     {
-      "source": "/en/onde-levar-o-cao-em-lisboa",
-      "destination": "/api/guide?slug=onde-levar-o-cao-em-lisboa&lang=en"
+      "src": "^/en/local/([^/]+)/?$",
+      "dest": "/api/local?slug=$1&lang=en"
     },
     {
-      "source": "/en/onde-levar-o-cao-no-alentejo",
-      "destination": "/api/guide?slug=onde-levar-o-cao-no-alentejo&lang=en"
+      "src": "^/en/onde-levar-o-cao-em-lisboa/?$",
+      "dest": "/api/guide?slug=onde-levar-o-cao-em-lisboa&lang=en"
     },
     {
-      "source": "/en/onde-levar-o-cao-no-algarve",
-      "destination": "/api/guide?slug=onde-levar-o-cao-no-algarve&lang=en"
+      "src": "^/en/onde-levar-o-cao-no-alentejo/?$",
+      "dest": "/api/guide?slug=onde-levar-o-cao-no-alentejo&lang=en"
     },
     {
-      "source": "/en/:path*",
-      "destination": "/index.html"
+      "src": "^/en/onde-levar-o-cao-no-algarve/?$",
+      "dest": "/api/guide?slug=onde-levar-o-cao-no-algarve&lang=en"
     },
     {
-      "source": "/:path*",
-      "destination": "/index.html"
+      "src": "^/en(?:/.*)?/?$",
+      "dest": "/index.html"
+    },
+    {
+      "src": "^/.*$",
+      "dest": "/index.html"
     }
   ]
 }

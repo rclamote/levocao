@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { renderHomeCards } = require('../lib/homepage-cards');
 
 const SITE_URL = 'https://levocao.pt';
 
@@ -20,7 +21,7 @@ function replaceStaticText(html, translations) {
   return html;
 }
 
-module.exports = function handler(_req, res) {
+module.exports = async function handler(_req, res) {
   try {
     let html = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
     const translations = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'translations/interface-en.json'), 'utf8'));
@@ -42,7 +43,15 @@ module.exports = function handler(_req, res) {
         '</head>'
       ].join('\n'));
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400');
+    let complete = false;
+    try {
+      const result = await renderHomeCards(html, 'en');
+      html = result.html;
+      complete = result.complete;
+    } catch (error) {
+      console.warn('English homepage places unavailable:', error.message);
+    }
+    res.setHeader('Cache-Control', complete ? 'public, s-maxage=300, stale-while-revalidate=900' : 'no-store');
     return res.status(200).end(html);
   } catch (error) {
     console.error('English homepage render failed:', error);
