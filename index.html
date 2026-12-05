@@ -6671,7 +6671,7 @@ async function loadWhatsAppAdminStats() {
           detailEditBtn.classList.remove('inline-flex');
         }
 
-        if (!document.getElementById('view-admin').classList.contains('hidden')) {
+        if (document.getElementById('view-admin')?.classList.contains('hidden') === false) {
           showView('home');
         }
       }
