@@ -5321,11 +5321,20 @@
 
     window.setupGooglePlacesAutocomplete = setupGooglePlacesAutocomplete;
 
-    async function checkDuplicateSuggestion(name, city, type, googlePlaceId = null) {
+    function suggestionAddressKey(address, city) {
+      return (String(address || '').replace(/[\s,.;]+/g, ' ').trim() || city.trim()).toLowerCase();
+    }
+
+    function escapeExactIlike(value) {
+      return value.replace(/[\\%_]/g, '\\$&');
+    }
+
+    async function checkDuplicateSuggestion(name, city, type, address, googlePlaceId = null) {
       const cleanName = name.trim();
       const cleanCity = city.trim();
       const cleanGooglePlaceId = String(googlePlaceId || '').trim();
       const typeAliases = getTypeAliases(type);
+      const addressKey = suggestionAddressKey(address, cleanCity);
 
       if (cleanGooglePlaceId) {
         const [placesByGoogleResult, suggestionsByGoogleResult] = await Promise.all([
@@ -5363,28 +5372,27 @@
       const [placesResult, suggestionsResult] = await Promise.all([
         supabaseClient
           .from('places')
-          .select('id,type')
+          .select('id,address,city')
           .in('type', typeAliases)
           .eq('is_active', true)
-          .ilike('name', cleanName)
-          .ilike('city', cleanCity)
-          .limit(1),
+          .ilike('name', escapeExactIlike(cleanName))
+          .ilike('city', escapeExactIlike(cleanCity)),
 
         supabaseClient
           .from('suggestions')
-          .select('id,type')
+          .select('id,address,city')
           .in('type', typeAliases)
           .eq('status', 'pending')
-          .ilike('name', cleanName)
-          .ilike('city', cleanCity)
-          .limit(1)
+          .ilike('name', escapeExactIlike(cleanName))
+          .ilike('city', escapeExactIlike(cleanCity))
       ]);
 
       if (placesResult.error) throw placesResult.error;
       if (suggestionsResult.error) throw suggestionsResult.error;
 
-      const existsInPlaces = Array.isArray(placesResult.data) && placesResult.data.length > 0;
-      const existsInSuggestions = Array.isArray(suggestionsResult.data) && suggestionsResult.data.length > 0;
+      const atSameAddress = (row) => suggestionAddressKey(row.address, row.city || cleanCity) === addressKey;
+      const existsInPlaces = (placesResult.data || []).some(atSameAddress);
+      const existsInSuggestions = (suggestionsResult.data || []).some(atSameAddress);
 
       return {
         exists: existsInPlaces || existsInSuggestions,
@@ -5448,7 +5456,7 @@
         'Experiências': '🎯'
       };
 
-      const duplicateCheck = await checkDuplicateSuggestion(name, city, type, google_place_id);
+      const duplicateCheck = await checkDuplicateSuggestion(name, city, type, address, google_place_id);
 
       if (duplicateCheck.exists) {
         if (duplicateCheck.existsByGooglePlaceId) {
