@@ -1114,6 +1114,13 @@
             </button>
           </div>
 
+          <div class="fade-in-d4 mx-auto mt-3 flex max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-sm">
+            <span class="text-bark/70">Já lá foste com o teu cão?</span>
+            <button type="button" class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 font-semibold text-sage underline underline-offset-4 focus-visible:outline focus-visible:outline-2" onclick="openConfirmationSearch()">
+              <i data-lucide="check-circle-2" class="h-4 w-4" aria-hidden="true"></i><span>Confirmar um local</span>
+            </button>
+          </div>
+
           <div class="fade-in-d4 mt-4 -mx-5 sm:mx-0">
             <p class="px-5 sm:px-0 mb-2 text-left sm:text-center text-xs font-semibold uppercase tracking-wider text-bark/45">Explorar por categoria</p>
             <div class="flex gap-2 overflow-x-auto px-5 sm:px-0 pb-2 sm:justify-center snap-x snap-proximity [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -3054,6 +3061,7 @@
         if (!Array.isArray(data) || !data.length) throw new Error('Catálogo sem locais na resposta');
         locations = data.map(normalizePlace);
         placesLoaded = true;
+        if (document.getElementById('confirmation-search')?.open) renderConfirmationSearch();
         renderZoneFilters();
 
         // Start showing places immediately; votes, translations and contacts enrich them later.
@@ -3857,14 +3865,14 @@
       if (votes.yes > 0) {
         return {
           text: votes.yes === 1
-            ? 'Confirmado pela comunidade'
-            : 'Confirmado pela comunidade · ' + votes.yes + ' pessoas',
+            ? '1 confirmação da comunidade'
+            : votes.yes + ' confirmações da comunidade',
           icon: 'badge-check',
           className: 'bg-sage/10 text-sage border border-sage/15'
         };
       }
 
-      return null;
+      return { text: 'Por confirmar', icon: 'clock-3', className: 'bg-sand/55 text-bark/75 border border-sand' };
     }
 
     function getDogExplorerPreviewState() {
@@ -4236,7 +4244,7 @@
       const safeNavigationContextId = String(navigationContextId).replace(/[^a-zA-Z0-9_-]/g, '');
 
       return `
-        <article class="card-hover bg-white rounded-2xl border border-sand shadow-sm overflow-hidden cursor-pointer" onclick="if (!event.target.closest('a')) showDetailFromContext(${loc.id}, '${safeNavigationContextId}')">
+        <article class="card-hover bg-white rounded-2xl border border-sand shadow-sm overflow-hidden cursor-pointer" onclick="if (!event.target.closest('a, button')) showDetailFromContext(${loc.id}, '${safeNavigationContextId}')">
           <a href="/local/${encodeURIComponent(getPlaceSlug(loc))}" onclick="event.preventDefault(); showDetailFromContext(${loc.id}, '${safeNavigationContextId}')" class="block text-inherit no-underline" aria-label="Ver detalhes de ${loc.name}">
           <div class="h-40 relative flex items-center justify-center overflow-hidden" style="background:${grad}">
             ${photoUrl
@@ -4279,6 +4287,11 @@
 
           </div>
           </a>
+          <div class="border-t border-sand/80 px-4">
+            <button type="button" onclick="openPlaceConfirmation(${loc.id}, '${safeNavigationContextId}')" class="inline-flex min-h-11 items-center gap-1.5 rounded text-sm font-semibold text-sage underline underline-offset-4 focus-visible:outline focus-visible:outline-2" aria-label="Confirmar as condições: ${escapeHtml(loc.name)}">
+              <span>Já lá foste? Confirma</span><i data-lucide="arrow-up-right" class="h-3.5 w-3.5" aria-hidden="true"></i>
+            </button>
+          </div>
         </article>`;
     }
 
@@ -4490,6 +4503,38 @@
       `).join('');
 
       box.classList.remove('hidden');
+    }
+
+    function openConfirmationSearch() {
+      const dialog = document.getElementById('confirmation-search');
+      const input = document.getElementById('confirmation-search-input');
+      input.value = '';
+      renderConfirmationSearch();
+      if (!dialog.open) dialog.showModal();
+      input.focus();
+    }
+
+    function renderConfirmationSearch() {
+      const input = document.getElementById('confirmation-search-input');
+      const status = document.getElementById('confirmation-search-status');
+      const results = document.getElementById('confirmation-search-results');
+      if (!input || !status || !results) return;
+      const query = input.value.trim();
+      const matches = query.length >= 2 ? getSuggestions(query) : [];
+      status.textContent = query.length < 2 ? 'Escreve pelo menos duas letras.'
+        : matches.length ? ''
+        : !placesLoaded ? 'A carregar locais…' : 'Não encontrámos esse local. Experimenta outro nome.';
+      results.innerHTML = matches.map(({ loc }) => `
+        <li><button type="button" onclick="openPlaceConfirmation(${Number(loc.id)})" class="min-h-11 w-full rounded-xl border border-sand bg-white px-3 py-2 text-left hover:bg-sand focus-visible:outline focus-visible:outline-2">
+          <span class="block font-semibold">${escapeHtml(loc.name)}</span><span class="block text-xs text-bark/75">${escapeHtml(getCardLocationLine(loc))}</span>
+        </button></li>`).join('');
+    }
+
+    function openPlaceConfirmation(id, contextId = '') {
+      if (!locations.some(loc => loc.id === id)) return;
+      const dialog = document.getElementById('confirmation-search');
+      if (dialog?.open) dialog.close();
+      showDetail(id, { navigationIds: detailNavigationContexts[contextId] || getDefaultDetailNavigationIds(), focusConfirmation: true });
     }
 
     function handleSearchInput() {
@@ -4812,9 +4857,7 @@
                 </div>
               </div>` : ''}
 
-            ${renderDogExplorersPreview(loc)}
-
-            <div id="confirmation-panel-${loc.id}" class="overflow-hidden rounded-2xl border border-sand bg-cream shadow-sm">
+            <div id="confirmation-panel-${loc.id}" tabindex="-1" aria-labelledby="confirmation-heading-${loc.id}" role="region" class="scroll-mt-24 overflow-hidden rounded-2xl border border-sand bg-cream shadow-sm">
               <div class="bg-sand/55 px-4 py-4 sm:px-5">
                 <div class="flex items-start justify-between gap-3">
                   <div class="flex items-start gap-3">
@@ -4845,12 +4888,12 @@
 
               <div class="space-y-3 bg-white px-4 py-4 sm:px-5">
                 <div>
-                  <p class="font-display text-lg font-bold text-bark">Já visitaste este local com o teu cão?</p>
-                  <p class="mt-1 text-sm text-bark/60">Ajuda-nos a manter a informação útil e atualizada.</p>
+                  <h3 id="confirmation-heading-${loc.id}" class="font-display text-lg font-bold text-bark">Já lá foste com o teu cão?</h3>
+                  <p class="mt-1 text-sm text-bark/75">A tua visita ajuda o próximo dono a saber com o que contar.</p>
                 </div>
                 <div class="grid gap-2 sm:grid-cols-2">
                   <button type="button" onclick="confirmPlace(${loc.id}, 'yes')" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sage px-4 py-3 text-sm font-semibold text-cream shadow-sm transition hover:bg-moss active:scale-95">
-                    <i data-lucide="check" class="h-4 w-4"></i> Sim, continua correta
+                    <i data-lucide="check" class="h-4 w-4"></i> Confirmar as condições
                   </button>
                   <button type="button" onclick="openChangeReportModal(${loc.id})" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sage bg-white px-4 py-3 text-sm font-semibold text-sage transition hover:bg-sand active:scale-95">
                     <i data-lucide="pencil-line" class="h-4 w-4"></i> Indicar uma alteração
@@ -4858,6 +4901,8 @@
                 </div>
               </div>
             </div>
+
+            ${renderDogExplorersPreview(loc)}
 
             ${whatsappUrl ? `
               <a href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer" onclick="trackWhatsAppClick(${loc.id})" class="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-4 text-lg font-semibold text-white shadow-md transition hover:bg-[#1fb85a] active:scale-95">
@@ -4890,6 +4935,11 @@
       hideSuggestions();
       showView('detail');
       lucide.createIcons();
+      if (options.focusConfirmation) {
+        const panel = document.getElementById('confirmation-panel-' + id);
+        panel?.focus({ preventScroll: true });
+        panel?.scrollIntoView({ block: 'start' });
+      }
     }
 
     function openChangeReportModal(id) {
@@ -7473,5 +7523,18 @@ async function showView(view) {
     initApp();
   </script>
   <script src="/i18n.js" defer></script>
+  <dialog id="confirmation-search" class="fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl border border-sand bg-cream p-5 text-bark shadow-xl backdrop:bg-bark/45 sm:p-6" aria-labelledby="confirmation-search-title">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="confirmation-search-title" class="font-display text-xl font-bold">Confirmar um local</h2>
+        <p class="mt-1 text-sm text-bark/75">A tua visita ajuda o próximo dono a saber com o que contar.</p>
+      </div>
+      <form method="dialog"><button class="min-h-11 rounded-full px-3 text-sm font-semibold text-sage hover:bg-sand">Fechar</button></form>
+    </div>
+    <label for="confirmation-search-input" class="sr-only">Nome do local ou localidade</label>
+    <input id="confirmation-search-input" type="search" autofocus autocomplete="off" placeholder="Nome do local ou localidade" oninput="renderConfirmationSearch()" class="mt-4 w-full rounded-xl border border-sand bg-white px-4 py-3 text-base outline-none focus:ring-2 focus:ring-sage">
+    <p id="confirmation-search-status" class="mt-3 text-sm text-bark/75" role="status"></p>
+    <ul id="confirmation-search-results" class="mt-2 space-y-1"></ul>
+  </dialog>
 </body>
 </html>

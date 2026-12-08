@@ -284,5 +284,15 @@
   "Verifica o teu email": "Check your email",
   "Enviámos um código": "We've sent you a code",
   "Email inválido": "Invalid email address",
-  "Tenta novamente": "Try again"
+  "Tenta novamente": "Try again",
+  "Já lá foste com o teu cão?": "Have you been there with your dog?",
+  "Confirmar um local": "Confirm a place",
+  "A tua visita ajuda o próximo dono a saber com o que contar.": "Your visit helps the next dog owner know what to expect.",
+  "Nome do local ou localidade": "Place name or town",
+  "Escreve pelo menos duas letras.": "Type at least two letters.",
+  "A carregar locais…": "Loading places…",
+  "Não encontrámos esse local. Experimenta outro nome.": "No place found. Try a different name.",
+  "Já lá foste? Confirma": "Been there? Confirm",
+  "Confirmar as condições": "Confirm the conditions",
+  "Por confirmar": "Not yet confirmed"
 }

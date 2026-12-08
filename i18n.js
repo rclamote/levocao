@@ -2,6 +2,16 @@
 (() => {
   'use strict';
   const translations = {
+  "Já lá foste com o teu cão?": "Have you been there with your dog?",
+  "Confirmar um local": "Confirm a place",
+  "A tua visita ajuda o próximo dono a saber com o que contar.": "Your visit helps the next dog owner know what to expect.",
+  "Nome do local ou localidade": "Place name or town",
+  "Escreve pelo menos duas letras.": "Type at least two letters.",
+  "A carregar locais…": "Loading places…",
+  "Não encontrámos esse local. Experimenta outro nome.": "No place found. Try a different name.",
+  "Já lá foste? Confirma": "Been there? Confirm",
+  "Confirmar as condições": "Confirm the conditions",
+  "Por confirmar": "Not yet confirmed",
   "Entrar": "Log in",
   "Adicionar local": "Add a place",
   "Sugerir local": "Suggest a place",
@@ -317,7 +327,9 @@
       if (next.includes(phrase)) next = next.split(phrase).join(translations[phrase]);
     }
     // Variable counts are rendered after the first page load.
-    next = next.replace(/(\d+)\s+pessoa confirmou/g, '$1 person confirmed')
+    next = next.replace(/1 confirmação da comunidade/g, '1 community confirmation')
+      .replace(/(\d+) confirmações da comunidade/g, '$1 community confirmations')
+      .replace(/(\d+)\s+pessoa confirmou/g, '$1 person confirmed')
       .replace(/(\d+)\s+pessoas confirmaram/g, '$1 people confirmed')
       .replace(/(\d+)\s+pessoas/g, '$1 people')
       .replace(/(\d+)\s+locais encontrados/g, '$1 places found')
