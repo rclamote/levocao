@@ -1976,6 +1976,7 @@
     let supabaseClient = null;
     let locations = [];
     let confirmationSummaryMap = {};
+    let confirmationSummaryStatus = 'loading';
     let userVoteMap = {};
     let whatsappContactMap = {};
     let whatsappAdminStatsMap = {};
@@ -3096,66 +3097,50 @@
     }
 
     async function loadConfirmationSummary() {
-      confirmationSummaryMap = {};
-      if (!locations.length) return;
+      const sourceLocations = locations;
+      if (!sourceLocations.length) return;
+      confirmationSummaryStatus = 'loading';
 
       try {
-        const placeIds = locations.map(loc => loc.id);
-
-        const { data, error } = await supabaseClient
-          .from('place_confirmations')
-          .select('place_id, vote_type, created_at, updated_at')
-          .in('place_id', placeIds);
-
-        if (error) throw error;
-
+        const placeIds = sourceLocations.map(loc => loc.id);
         const grouped = {};
+        const pageSize = 500;
 
-        (data || []).forEach((row) => {
-          if (!grouped[row.place_id]) {
-            grouped[row.place_id] = {
-              yes: 0,
-              no: 0,
-              maybe: 0,
-              lastUpdated: null
-            };
-          }
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await supabaseClient
+            .from('place_confirmations')
+            .select('place_id, vote_type, created_at, updated_at')
+            .in('place_id', placeIds)
+            .order('id', { ascending: true })
+            .range(offset, offset + pageSize - 1);
 
-          if (row.vote_type === 'yes') {
-            grouped[row.place_id].yes += 1;
-            const rowDate = row.updated_at || row.created_at;
-            if (!grouped[row.place_id].lastUpdated || new Date(rowDate) > new Date(grouped[row.place_id].lastUpdated)) {
-              grouped[row.place_id].lastUpdated = rowDate;
+          if (locations !== sourceLocations) return;
+          if (error) throw error;
+
+          for (const row of data || []) {
+            const votes = grouped[row.place_id] ||= { yes: 0, no: 0, maybe: 0, lastUpdated: null };
+            if (row.vote_type === 'yes') {
+              votes.yes += 1;
+              const rowDate = row.updated_at || row.created_at;
+              if (rowDate && Number.isFinite(Date.parse(rowDate)) &&
+                  (!votes.lastUpdated || Date.parse(rowDate) > Date.parse(votes.lastUpdated))) {
+                votes.lastUpdated = rowDate;
+              }
+            } else if (row.vote_type === 'no' || row.vote_type === 'maybe') {
+              votes[row.vote_type] += 1;
             }
           }
-          if (row.vote_type === 'no') grouped[row.place_id].no += 1;
-          if (row.vote_type === 'maybe') grouped[row.place_id].maybe += 1;
-        });
+          if (!data || data.length < pageSize) break;
+        }
 
-        locations.forEach((loc) => {
-          const initialConfirmations = Number(loc.confirmations || 0);
-          const communityVotes = grouped[loc.id];
-          confirmationSummaryMap[loc.id] = communityVotes ? {
-            ...communityVotes,
-            yes: initialConfirmations + communityVotes.yes
-          } : {
-            yes: initialConfirmations,
-            no: 0,
-            maybe: 0,
-            lastUpdated: null
-          };
-        });
+        // A ficha pode ter um contador editorial inicial; não é um voto da comunidade.
+        confirmationSummaryMap = grouped;
+        confirmationSummaryStatus = 'ready';
       } catch (error) {
+        if (locations !== sourceLocations) return;
         console.error('Erro ao carregar confirmações:', error);
-
-        locations.forEach((loc) => {
-          confirmationSummaryMap[loc.id] = {
-            yes: Number(loc.confirmations || 0),
-            no: 0,
-            maybe: 0,
-            lastUpdated: null
-          };
-        });
+        confirmationSummaryMap = {};
+        confirmationSummaryStatus = 'unavailable';
       }
     }
 
@@ -3635,8 +3620,8 @@
       const recentIds = new Set(getRecentLocations(limit).map(l => l.id));
 
       return locations
-        .filter(loc => !recentIds.has(loc.id))
-        .sort((a, b) => getConfirmationCount(b.id) - getConfirmationCount(a.id))
+        .filter(loc => !recentIds.has(loc.id) && getConfirmationCount(loc.id) > 0)
+        .sort((a, b) => getConfirmationCount(b.id) - getConfirmationCount(a.id) || b.id - a.id)
         .slice(0, limit);
     }
 
@@ -3837,26 +3822,18 @@
       }).format(date);
     }
 
-    function getLatestConfirmationDate(loc) {
-      const votes = getStoredPlaceVotes(loc.id);
-      const dates = [
-        loc.establishment_confirmed ? loc.establishment_confirmed_at : null,
-        votes.yes > 0 ? votes.lastUpdated : null
-      ].filter(value => value && Number.isFinite(new Date(value).getTime()));
-      if (!dates.length) return '';
-      return formatConfirmationDate(dates.reduce((latest, value) =>
-        new Date(value) > new Date(latest) ? value : latest));
-    }
-
     function getCardTrustBadge(loc) {
       const votes = getStoredPlaceVotes(loc.id);
+      const communityDate = votes.yes > 0 ? formatConfirmationDate(votes.lastUpdated) : '';
 
       if (loc.establishment_confirmed) {
         return {
           text: 'Confirmado pelo estabelecimento',
+          date: formatConfirmationDate(loc.establishment_confirmed_at),
           communityText: votes.yes > 0
-            ? (votes.yes === 1 ? '👤 1 pessoa confirmou' : '👥 ' + votes.yes + ' pessoas confirmaram')
+            ? (votes.yes === 1 ? '1 confirmação da comunidade' : votes.yes + ' confirmações da comunidade')
             : '',
+          communityDate,
           icon: 'store',
           className: 'bg-sage/10 text-sage border border-sage/15'
         };
@@ -3867,11 +3844,13 @@
           text: votes.yes === 1
             ? '1 confirmação da comunidade'
             : votes.yes + ' confirmações da comunidade',
+          date: communityDate,
           icon: 'badge-check',
           className: 'bg-sage/10 text-sage border border-sage/15'
         };
       }
 
+      if (confirmationSummaryStatus !== 'ready') return null;
       return { text: 'Por confirmar', icon: 'clock-3', className: 'bg-sand/55 text-bark/75 border border-sand' };
     }
 
@@ -4235,7 +4214,6 @@
       const recentBadge = loc.createdAt && (Date.now() - new Date(loc.createdAt).getTime()) <= 7 * 24 * 60 * 60 * 1000
         ? '<span class="text-xs bg-white/90 text-sage font-medium px-2.5 py-1 rounded-full border border-sand">Novo</span>'
         : '';
-      const lastConfirmationDate = getLatestConfirmationDate(loc);
       const locationLine = getCardLocationLine(loc);
       const primaryFeature = getPrimaryFeatureBadge(loc);
       const trustBadge = getCardTrustBadge(loc);
@@ -4278,8 +4256,8 @@
                 </span>
                 <span class="min-w-0">
                 <span class="block">${trustBadge.text}</span>
-                ${trustBadge.communityText ? `<span class="mt-0.5 block text-xs font-medium text-bark/55">${trustBadge.communityText}</span>` : ''}
-                ${lastConfirmationDate ? `<span class="mt-1 block text-sm font-normal text-bark/70">Última confirmação: ${lastConfirmationDate}</span>` : ''}
+                ${trustBadge.date ? `<span class="mt-0.5 block text-xs font-normal text-bark/70">Última confirmação: ${trustBadge.date}</span>` : ''}
+                ${trustBadge.communityText ? `<span class="mt-1 block text-xs font-medium text-bark/70">${trustBadge.communityText}${trustBadge.communityDate ? ' · ' + trustBadge.communityDate : ''}</span>` : ''}
               </span>
               </div>` : ''}
 
@@ -4381,7 +4359,7 @@
         if (grid) grid.dataset.columns = columns;
       }
       renderCards('cards-recent', getRecentLocations(limit));
-      renderCards('cards-top', getTopConfirmedLocations(limit));
+      if (confirmationSummaryStatus === 'ready') renderCards('cards-top', getTopConfirmedLocations(limit));
     }
 
     function updateHomeCardLayout() {
@@ -4409,13 +4387,13 @@
 
     function updateCommunityStats() {
       const el = document.getElementById('hero-community-count');
-      if (!el) return;
+      if (!el || confirmationSummaryStatus !== 'ready') return;
       const total = getTotalCommunityResponses();
 
       if (total > 0) {
         el.textContent = `🐾 ${total} ${total === 1 ? 'confirmação' : 'confirmações'} da comunidade`;
       } else {
-        el.textContent = '🐾 A comunidade já começou a confirmar locais';
+        el.textContent = '🐾 Ajuda a comunidade a confirmar locais';
       }
     }
 
@@ -4748,8 +4726,6 @@
       currentDetailPlaceId = Number(loc.id);
 
       const votes = getStoredPlaceVotes(loc.id);
-      const confirmationCount = getConfirmationCount(loc.id);
-      const trustLevel = getTrustLevel(loc.id);
       const lastUpdate = formatConfirmationDate(votes.lastUpdated);
       const establishmentDate = formatConfirmationDate(loc.establishment_confirmed_at);
       const grad = `linear-gradient(135deg, ${loc.colors[0]}55, ${loc.colors[1]}33)`;
@@ -4867,7 +4843,7 @@
                     <div>
                       <p class="text-xs font-bold uppercase tracking-wider text-bark/45">Estado da informação</p>
                       <p class="mt-1 font-display text-lg font-bold text-bark">
-                        ${loc.establishment_confirmed ? 'Confirmada pelo estabelecimento' : votes.yes > 0 ? 'Confirmada pela comunidade' : 'A aguardar confirmação'}
+                        ${loc.establishment_confirmed ? 'Confirmada pelo estabelecimento' : votes.yes > 0 ? 'Confirmada pela comunidade' : confirmationSummaryStatus === 'ready' ? 'A aguardar confirmação' : 'Confirmações da comunidade'}
                       </p>
                     </div>
                   </div>
@@ -4881,7 +4857,7 @@
                     <i data-lucide="users" class="mt-0.5 h-4 w-4 shrink-0 text-sage"></i>
                     <span>${votes.yes > 0
                       ? '<strong class="text-bark">' + votes.yes + ' ' + (votes.yes === 1 ? 'pessoa confirmou' : 'pessoas confirmaram') + '</strong> que a informação continua correta' + (lastUpdate ? '<br><span class="text-sm text-bark/70">Última confirmação: ' + lastUpdate + '</span>' : '')
-                      : 'Ainda ninguém confirmou esta informação pela comunidade.'}</span>
+                      : confirmationSummaryStatus === 'ready' ? 'Ainda ninguém confirmou esta informação pela comunidade.' : 'Confirmações da comunidade indisponíveis de momento.'}</span>
                   </p>
                 </div>
               </div>
