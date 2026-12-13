@@ -5672,14 +5672,16 @@
       loadAdminPlaces();
     }
 
-    async function loadAdminContributionContacts(key, rows) {
+    async function loadAdminContributionContacts(key, rows, strict = false) {
       const byId = new Map();
       if (!currentUserIsAdmin || !rows.length) return byId;
       try {
         const { data, error } = await supabaseClient.from('contribution_contacts')
           .select(key + ', email, whatsapp').in(key, rows.map(row => row.id));
+        if (error && strict) throw error;
         if (!error) for (const contact of data || []) byId.set(String(contact[key]), contact);
-      } catch (_) {
+      } catch (error) {
+        if (strict) throw error;
         // Moderation remains usable when the optional contact feature is not installed.
       }
       return byId;
@@ -6105,6 +6107,16 @@ async function loadWhatsAppAdminStats() {
   }
 }
 
+    async function archiveApprovedSuggestion(id, placeId) {
+      const result = await supabaseClient.from('suggestions')
+        .update({ status: 'approved', approved_place_id: placeId }).eq('id', id);
+      if (result.error?.code === 'PGRST204' && result.error.message?.includes('approved_place_id')) {
+        // The preview may point to a database that has not enabled contacts yet.
+        return supabaseClient.from('suggestions').update({ status: 'approved' }).eq('id', id);
+      }
+      return result;
+    }
+
     async function approveSuggestion(id) {
       if (!currentUserIsAdmin) return;
 
@@ -6172,7 +6184,7 @@ async function loadWhatsAppAdminStats() {
         }
 
         // Archive approved suggestions instead of deleting ownership evidence.
-        const { error: archiveError } = await supabaseClient.from('suggestions').update({ status: 'approved' }).eq('id', id);
+        const { error: archiveError } = await archiveApprovedSuggestion(id, insertedPlace.id);
         if (archiveError) throw archiveError;
 
         await loadPlacesFromSupabase();
@@ -6222,10 +6234,61 @@ async function loadWhatsAppAdminStats() {
       }
     }
 
+    function prepareEditContributionHistory(placeId) {
+      const box = document.getElementById('edit-contribution-history');
+      const list = document.getElementById('edit-contribution-history-content');
+      if (!box || !list) return;
+      const key = placeId == null ? '' : String(placeId);
+      box.dataset.placeId = key;
+      box.open = false;
+      list.textContent = '';
+      box.classList.toggle('hidden', !key);
+      box.ontoggle = async () => {
+        if (!box.open || !key || box.dataset.placeId !== key || !currentUserIsAdmin) return;
+        const request = {};
+        box.contributionHistoryRequest = request;
+        const isCurrent = () => box.open && box.dataset.placeId === key &&
+          box.contributionHistoryRequest === request && currentUserIsAdmin;
+        list.textContent = 'A carregar…';
+        try {
+          const [suggestions, reports] = await Promise.all([
+            supabaseClient.from('suggestions').select('id, created_at')
+              .eq('approved_place_id', placeId).eq('status', 'approved').order('created_at', { ascending: false }),
+            supabaseClient.from('place_change_reports').select('id, status, created_at')
+              .eq('place_id', placeId).order('created_at', { ascending: false })
+          ]);
+          if (!isCurrent()) return;
+          if (suggestions.error?.code === '42703' || suggestions.error?.code === 'PGRST204') {
+            list.textContent = 'Os contactos ainda não estão ativos nesta versão.';
+            return;
+          }
+          if (suggestions.error || reports.error) throw suggestions.error || reports.error;
+          const [suggestionContacts, reportContacts] = await Promise.all([
+            loadAdminContributionContacts('suggestion_id', suggestions.data || [], true),
+            loadAdminContributionContacts('change_report_id', reports.data || [], true)
+          ]);
+          if (!isCurrent()) return;
+          const items = [
+            ...(suggestions.data || []).map(row => ({ row, contact: suggestionContacts.get(String(row.id)), label: 'Sugestão original' })),
+            ...(reports.data || []).map(row => ({ row, contact: reportContacts.get(String(row.id)), label:
+              row.status === 'resolved' ? 'Alteração resolvida' : row.status === 'dismissed' ? 'Alteração ignorada' : 'Alteração em revisão' }))
+          ].filter(item => item.contact).sort((a, b) => Date.parse(b.row.created_at) - Date.parse(a.row.created_at));
+          list.innerHTML = items.length ? items.map(({ row, contact, label }) => `
+            <div class="mt-3 border-t border-sand pt-2">
+              <p class="text-sm font-semibold">${escapeHtml(label)} · ${escapeHtml(formatExactDate(row.created_at) || 'Data não disponível')}</p>
+              ${renderAdminContributionContact(contact)}
+            </div>`).join('') : '<p>Sem contactos associados a este local.</p>';
+        } catch (_) {
+          if (isCurrent()) list.textContent = 'Não foi possível carregar os contactos.';
+        }
+      };
+    }
+
     async function fillEditModalFromItem(item, source = 'place') {
       if (!await ensureAdminUI()) return;
       document.getElementById('edit-place-id').value = item.id;
       document.getElementById('edit-source').value = source;
+      prepareEditContributionHistory(source === 'place' ? item.id : null);
 
       document.getElementById('edit-name').value = item.name || '';
       document.getElementById('edit-district').value = item.district || '';
@@ -6479,6 +6542,7 @@ async function loadWhatsAppAdminStats() {
     }
 
     function closeEditPlaceModal() {
+      prepareEditContributionHistory(null);
       document.getElementById('edit-place-modal')?.classList.add('hidden');
     }
 
@@ -6721,10 +6785,7 @@ async function loadWhatsAppAdminStats() {
           }
 
           // Keep the approved suggestion and its explorer attribution for audit.
-          const { error: archiveError } = await supabaseClient
-            .from('suggestions')
-            .update({ status: 'approved' })
-            .eq('id', id);
+          const { error: archiveError } = await archiveApprovedSuggestion(id, insertedPlace.id);
 
           if (archiveError) throw archiveError;
         } else {
