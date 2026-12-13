@@ -1609,10 +1609,6 @@
         <p class="text-xs text-bark/45 mb-6 max-w-sm mx-auto"><strong>Não precisas de conta.</strong> As sugestões entram primeiro em revisão e só depois ficam visíveis publicamente.</p>
 
         <form id="suggest-form" class="max-w-sm mx-auto text-left space-y-4">
-          <div class="rounded-2xl bg-white border border-sand p-4 text-sm text-bark/65">
-            Começa por pesquisar o local no Google. Se aparecer, preenchemos automaticamente nome, morada e coordenadas. Se não aparecer, podes escrever manualmente.
-          </div>
-
           <div class="rounded-2xl bg-sand/60 border border-sand p-4">
             <label for="sg-place-search" class="block text-sm font-semibold text-sage mb-1">Pesquisar local no Google</label>
             <div class="google-place-search-shell">
@@ -1647,13 +1643,8 @@
           </div>
 
           <div>
-            <label for="sg-city" class="block text-sm font-medium mb-1">Cidade</label>
+            <label for="sg-city" class="block text-sm font-medium mb-1">Localidade</label>
             <input id="sg-city" type="text" required class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: Portimão" />
-          </div>
-
-          <div>
-            <label for="sg-address" class="block text-sm font-medium mb-1">Morada ou zona</label>
-            <input id="sg-address" type="text" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: Rua..., Praia..., Zona antiga..." />
           </div>
 
           <div>
@@ -1670,7 +1661,7 @@
           </div>
 
           <div>
-            <label for="sg-dog-status" class="block text-sm font-medium mb-1">Estado do local</label>
+            <label for="sg-dog-status" class="block text-sm font-medium mb-1">Aceita cães?</label>
             <select id="sg-dog-status" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition">
               <option value="yes">✅ Aceita cães</option>
               <option value="maybe">⚠️ Com restrições</option>
@@ -1679,20 +1670,30 @@
           </div>
 
           <div>
-            <p class="block text-sm font-medium mb-1">Condições úteis</p>
-            <p class="text-xs text-bark/45 mb-3">Escolhe só o que tens a certeza. O resto pode ficar nas notas.</p>
+            <p class="block text-sm font-medium mb-1">Onde pode ficar o cão?</p>
+            <p class="text-xs text-bark/55 mb-2">Marca só o que sabes. Podes deixar em branco.</p>
             <div id="sg-features" class="feature-groups"></div>
           </div>
 
-          <div>
-            <label for="sg-notes" class="block text-sm font-medium mb-1">Notas (opcional)</label>
-            <textarea id="sg-notes" rows="3" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition resize-none" placeholder="Ex: deixam entrar nas zonas comuns, algumas lojas não aceitam, trela obrigatória..."></textarea>
-          </div>
+          <details id="sg-more-details" class="rounded-2xl border border-sand bg-white p-3">
+            <summary class="cursor-pointer py-1 text-sm font-semibold text-sage">Mais detalhes <span class="font-normal">(opcional)</span></summary>
+            <div class="mt-3 space-y-4">
+              <div>
+                <label for="sg-address" class="block text-sm font-medium mb-1">Morada ou zona</label>
+                <input id="sg-address" type="text" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: Rua..., Praia..., Zona antiga..." />
+              </div>
+              <div>
+                <label for="sg-notes" class="block text-sm font-medium mb-1">Notas (opcional)</label>
+                <textarea id="sg-notes" rows="3" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition resize-none" placeholder="Ex: deixam entrar nas zonas comuns, algumas lojas não aceitam, trela obrigatória..."></textarea>
+              </div>
 
-          <div>
-            <label for="sg-website" class="block text-sm font-medium mb-1">Website (opcional)</label>
-            <input id="sg-website" type="url" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: www.cafepark.pt" />
-          </div>
+              <div>
+                <label for="sg-website" class="block text-sm font-medium mb-1">Website (opcional)</label>
+                <input id="sg-website" type="url" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: www.cafepark.pt" />
+              </div>
+              <div id="sg-extra-features" class="feature-groups"></div>
+            </div>
+          </details>
 
           <details data-contribution-contact class="rounded-2xl border border-sand bg-white p-3">
             <summary class="cursor-pointer py-1 text-sm font-semibold text-sage">Podemos contactar-te se tivermos dúvidas? <span class="font-normal">(opcional)</span></summary>
@@ -2532,13 +2533,13 @@
       return [type];
     }
 
-    function buildFeaturesCheckboxes(targetId, inputName) {
+    function buildFeaturesCheckboxes(targetId, inputName, groups = FEATURE_GROUPS) {
       const container = document.getElementById(targetId);
       if (!container) return;
 
-      container.innerHTML = FEATURE_GROUPS.map((group) => `
+      container.innerHTML = groups.map((group) => `
         <div class="feature-group">
-          <p class="feature-group-title">${group.title}</p>
+          ${group.title ? `<p class="feature-group-title">${group.title}</p>` : ''}
           <div class="flex flex-wrap gap-2">
             ${group.items.map((feature) => `
               <label class="feature-chip">
@@ -5288,7 +5289,9 @@
       }
 
       hideGooglePlaceSuggestions();
-      setSuggestPlaceHelp('Local encontrado. Nome, morada e coordenadas foram preenchidos automaticamente.');
+      setSuggestPlaceHelp(formattedAddress
+        ? 'Morada encontrada: ' + formattedAddress
+        : 'Local encontrado. Nome e coordenadas preenchidos automaticamente.');
     }
 
     async function fetchGooglePlaceSuggestions(inputValue) {
@@ -5538,7 +5541,7 @@
       const google_place_id = document.getElementById('sg-google-place-id')?.value?.trim() || null;
       const latitude = latitudeRaw ? Number(latitudeRaw) : null;
       const longitude = longitudeRaw ? Number(longitudeRaw) : null;
-      const features = Array.from(document.querySelectorAll('#sg-features input:checked')).map((input) => input.value);
+      const features = Array.from(document.querySelectorAll('#suggest-form input[name="sg-feature"]:checked')).map((input) => input.value);
       // Validate the browser's actual session, rather than relying on stale UI state.
       const { data: authData, error: authError } = await supabaseClient.auth.getUser();
       const authenticatedUser = authError ? null : authData?.user || null;
@@ -5624,6 +5627,8 @@
       const success = document.getElementById('suggest-success');
       if (form) {
         form.reset();
+        resetContributionContact(form);
+        document.getElementById('sg-more-details').open = false;
         clearGooglePlaceHiddenFields();
         setSuggestPlaceHelp('');
         const dogPhotoPreview = document.getElementById('sg-dog-photo-preview');
@@ -7521,7 +7526,12 @@ async function showView(view) {
         }, { passive: true });
       }
 
-      buildFeaturesCheckboxes('sg-features', 'sg-feature');
+      const accessGroup = FEATURE_GROUPS.find(group => group.title === 'Entrada e zonas permitidas');
+      buildFeaturesCheckboxes('sg-features', 'sg-feature', accessGroup ? [{ ...accessGroup, title: '' }] : []);
+      buildFeaturesCheckboxes('sg-extra-features', 'sg-feature', FEATURE_GROUPS.filter(group => group !== accessGroup));
+      document.getElementById('sg-more-details')?.addEventListener('invalid', (event) => {
+        event.currentTarget.open = true;
+      }, true);
 
       getVisitorId();
       setMacImage();
@@ -7578,6 +7588,7 @@ async function showView(view) {
             }
             suggestForm.reset();
             resetContributionContact(suggestForm);
+            document.getElementById('sg-more-details').open = false;
             clearGooglePlaceHiddenFields();
             setSuggestPlaceHelp('');
             const dogPhotoPreview = document.getElementById('sg-dog-photo-preview');
