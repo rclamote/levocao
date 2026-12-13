@@ -3595,18 +3595,6 @@
       })[feature] || feature;
     }
 
-    function getLodgingCardPolicy(loc) {
-      if (loc.displayType !== 'Alojamento' || loc.dog_status === 'no') return '';
-      const p = parseLodgingPolicy(loc.features);
-      const t = lodgingText;
-      const limits = [
-        p.dogs && t('Até ' + p.dogs + (p.dogs === 1 ? ' cão' : ' cães'), 'Up to ' + p.dogs + (p.dogs === 1 ? ' dog' : ' dogs')),
-        p.large && t('Até ' + p.large + ' de porte grande', 'Up to ' + p.large + ' large dogs'),
-        p.kg && t('Até ' + p.kg + ' kg por cão', 'Up to ' + p.kg + ' kg per dog')
-      ].filter(Boolean);
-      return limits.length ? '<p class="mb-2 text-xs font-medium text-bark/75">' + limits.join(' · ') + '</p>' : '';
-    }
-
     function getFeatureFilterKeysForCategory(category) {
       return Object.keys(FEATURE_FILTERS).filter((key) => {
         const filter = FEATURE_FILTERS[key];
@@ -4606,8 +4594,6 @@
             <div class="card-feature-slot">
               ${primaryFeature ? `<span class="card-feature-line ${primaryFeature.className}">${primaryFeature.text}</span>` : ''}
             </div>
-
-            ${getLodgingCardPolicy(loc)}
 
             <div data-dog-explorer-card="${loc.id}">${dogExplorerPreview}</div>
 
