@@ -184,6 +184,11 @@ const editor = `<div id="edit-place-modal" class="hidden fixed inset-0 z-[80] bg
         <form id="edit-place-form" class="p-5 space-y-4">
           <input type="hidden" id="edit-place-id" />
           <input type="hidden" id="edit-source" value="place" />
+          <details id="edit-contribution-history" class="hidden rounded-2xl border border-sand bg-sand/30 p-4">
+            <summary class="cursor-pointer text-sm font-semibold text-sage">Histórico de contactos privados</summary>
+            <p class="mt-2 text-xs text-bark/65">Visível apenas à conta responsável por tratar as contribuições. Nunca aparece na ficha pública.</p>
+            <div id="edit-contribution-history-content" class="mt-2 text-sm text-bark/75" aria-live="polite"></div>
+          </details>
 
           <div>
             <label for="edit-name" class="block text-sm font-medium mb-1">Nome do local</label>
