@@ -692,14 +692,19 @@
     }
 
     .card-trust-source[data-source="community"] .card-trust-emblem {
+      background: #DCE8D6;
+      box-shadow: inset 0 0 0 1px #ADC1A6;
+    }
+
+    .card-trust-source[data-source="community"][data-count-tier="high"] .card-trust-emblem {
       background: #294638;
       color: #FFFDF7;
     }
 
-    .card-trust-source[data-source="pending"] { color: #625345; }
+    .card-trust-source[data-source="pending"] { color: #51564F; }
     .card-trust-source[data-source="pending"] .card-trust-emblem {
-      border: 1px dashed #8C7A66;
-      background: transparent;
+      border: 1px dashed #777D73;
+      background: #F0F1EE;
       color: inherit;
     }
 
@@ -3871,7 +3876,8 @@
         sources.push([
           'community',
           String(votes.yes),
-          'Confirmações da comunidade'
+          'Confirmações da comunidade',
+          votes.yes >= 3 ? 'high' : 'low'
         ]);
       }
       if (loc.establishment_confirmed) {
@@ -3890,8 +3896,8 @@
       }
       if (!sources.length) return '';
 
-      return `<div class="card-trust-line">${sources.map(([source, emblem, label]) => `
-        <div class="card-trust-source" data-source="${source}">
+      return `<div class="card-trust-line">${sources.map(([source, emblem, label, countTier]) => `
+        <div class="card-trust-source" data-source="${source}"${countTier ? ` data-count-tier="${countTier}"` : ''}>
           <span class="card-trust-emblem">${emblem}</span>
           <span>${label}</span>
         </div>`).join('')}</div>`;
