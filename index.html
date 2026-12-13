@@ -1015,6 +1015,12 @@
 
 
     /* Ajustes mobile: chips úteis visíveis + filtros abrem no sítio onde estás */
+    /* Deixar o formulário aberto passar todo pela janela antes de prender a barra. */
+    .list-filter-shell:not(.collapsed):not(.floating-open) {
+      position: relative;
+      top: auto;
+    }
+
     .list-filter-shell.floating-open {
       position: fixed;
       top: 82px;
@@ -1023,9 +1029,15 @@
       width: calc(100% - 2rem);
       max-width: 48rem;
       max-height: calc(100vh - 104px);
+      max-height: calc(100dvh - 104px);
       overflow-y: auto;
+      overscroll-behavior-y: contain;
       z-index: 49;
       margin-bottom: 0;
+    }
+
+    .list-filter-shell.floating-open .filter-close-btn {
+      display: inline-flex;
     }
 
     .list-filter-shell.floating-open + .list-filter-collapse-spacer {
@@ -1050,6 +1062,11 @@
         top: 72px;
         width: calc(100% - 1rem);
         max-height: calc(100vh - 88px);
+        max-height: calc(100dvh - 88px);
+      }
+
+      .filter-close-btn {
+        display: inline-flex;
       }
 
       .list-filter-shell.floating-open + .list-filter-collapse-spacer {
@@ -2498,7 +2515,6 @@
     let listFiltersExpanded = true;
     let listFiltersCollapsedByScroll = false;
     let lastListScrollY = 0;
-    const LIST_FILTER_COLLAPSE_Y = 220;
     const LIST_FILTER_REOPEN_Y = 120;
     let googlePlacesAutocomplete = null;
     let googlePlacesReady = false;
@@ -3692,7 +3708,7 @@
         shell.classList.toggle('collapsed', !expanded);
         shell.querySelector('.list-filter-summary')?.setAttribute('aria-expanded', String(expanded));
 
-        if (expanded && window.scrollY > 140) {
+        if (expanded && !byScroll && window.scrollY > 140) {
           shell.classList.add('floating-open');
         } else {
           shell.classList.remove('floating-open');
@@ -3706,8 +3722,19 @@
       setListFiltersExpanded(!listFiltersExpanded);
     }
 
-    function collapseListFilters() {
-      setListFiltersExpanded(false);
+    function collapseListFilters({ byScroll = false } = {}) {
+      const shell = document.getElementById('list-filter-shell');
+      const results = document.getElementById('cards-list');
+      // When the in-flow panel shrinks, keep the first results below the fixed bar.
+      const inFlow = shell && results && !shell.classList.contains('floating-open') && listFiltersExpanded;
+      const resultsTop = inFlow ? results.getBoundingClientRect().top : 0;
+      setListFiltersExpanded(false, { byScroll });
+      if (inFlow) {
+        const targetTop = Math.max(resultsTop, shell.getBoundingClientRect().bottom + 12);
+        const delta = results.getBoundingClientRect().top - targetTop;
+        if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' });
+        lastListScrollY = Math.max(0, window.scrollY || 0);
+      }
     }
 
     function clearAllListFilters() {
@@ -3736,11 +3763,17 @@
       const previousY = lastListScrollY;
       lastListScrollY = currentY;
 
-      if (currentY > previousY && currentY > LIST_FILTER_COLLAPSE_Y && listFiltersExpanded) {
-        setListFiltersExpanded(false, { byScroll: true });
+      if (currentY > previousY && listFiltersExpanded) {
+        const shell = document.getElementById('list-filter-shell');
+        // A panel opened over the results has its own scroll and stays open until closed.
+        if (!shell || shell.classList.contains('floating-open')) return;
+        const headerBottom = Math.max(0, document.querySelector('#app > nav')?.getBoundingClientRect().bottom ?? 0);
+        if (shell.getBoundingClientRect().bottom <= headerBottom) {
+          collapseListFilters({ byScroll: true });
+        }
       } else if (currentY < previousY && currentY <= LIST_FILTER_REOPEN_Y && listFiltersCollapsedByScroll) {
         // Keep the search criteria; only restore the filter panel itself.
-        setListFiltersExpanded(true);
+        setListFiltersExpanded(true, { byScroll: true });
       }
     }
 
