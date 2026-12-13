@@ -6,11 +6,45 @@ begin;
 alter table public.suggestions
   add column contact_email text,
   add column contact_whatsapp text,
+  add column approved_place_id bigint references public.places(id) on delete set null,
+  add constraint suggestions_approval_link_is_final check (approved_place_id is null or status = 'approved'),
   add constraint suggestions_no_inline_contact check (contact_email is null and contact_whatsapp is null);
 alter table public.place_change_reports
   add column contact_email text,
   add column contact_whatsapp text,
   add constraint change_reports_no_inline_contact check (contact_email is null and contact_whatsapp is null);
+
+create index suggestions_approved_place_id_idx on public.suggestions(approved_place_id)
+  where approved_place_id is not null;
+
+-- Pin the existing sole admin instead of granting access to all future admins.
+create schema if not exists levocao_private;
+revoke all on schema levocao_private from public, anon, authenticated;
+grant usage on schema levocao_private to authenticated;
+
+create table levocao_private.contribution_contact_owner (
+  singleton boolean primary key default true check (singleton),
+  user_id uuid not null references auth.users(id) on delete restrict
+);
+alter table levocao_private.contribution_contact_owner enable row level security;
+revoke all on levocao_private.contribution_contact_owner from public, anon, authenticated;
+grant select on levocao_private.contribution_contact_owner to authenticated;
+create policy contribution_contact_owner_can_read_self
+  on levocao_private.contribution_contact_owner
+  for select to authenticated using (user_id = (select auth.uid()));
+
+do $owner$
+declare
+  admin_ids uuid[];
+begin
+  select array_agg(id) into admin_ids
+    from auth.users where raw_app_meta_data ->> 'role' = 'admin';
+  if coalesce(cardinality(admin_ids), 0) <> 1 then
+    raise exception 'Confirm the single account allowed to access contribution contacts before enabling collection';
+  end if;
+  insert into levocao_private.contribution_contact_owner(user_id) values (admin_ids[1]);
+end;
+$owner$;
 
 create table public.contribution_contacts (
   suggestion_id bigint unique references public.suggestions(id)
@@ -31,14 +65,13 @@ revoke all on public.contribution_contacts from public, anon, authenticated;
 grant select on public.contribution_contacts to authenticated;
 create policy contribution_contacts_admin_read on public.contribution_contacts
   for select to authenticated
-  using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin');
+  using ((select auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'
+    and exists (select 1 from levocao_private.contribution_contact_owner
+      where user_id = (select auth.uid())));
 
 -- A non-exposed schema and no EXECUTE grants: only these two named triggers
 -- can transfer contact data. The original submitter's RLS/constraints still
 -- govern the parent insert. If it fails, its contact insert rolls back too.
-create schema if not exists levocao_private;
-revoke all on schema levocao_private from public, anon, authenticated;
-
 create function levocao_private.capture_contribution_contact()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
