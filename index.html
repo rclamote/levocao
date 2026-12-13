@@ -3868,6 +3868,12 @@
       }).format(date);
     }
 
+    function noCommunityConfirmationsLabel() {
+      return document.documentElement.lang === 'en'
+        ? 'No community confirmations yet'
+        : 'Ainda sem confirmações da comunidade';
+    }
+
     function renderCardTrust(loc) {
       const votes = getStoredPlaceVotes(loc.id);
       const sources = [];
@@ -3891,7 +3897,7 @@
         sources.push([
           'pending',
           '<i data-lucide="clock-3" class="h-4 w-4" aria-hidden="true"></i>',
-          'Por confirmar'
+          noCommunityConfirmationsLabel()
         ]);
       }
       if (!sources.length) return '';
@@ -4854,7 +4860,7 @@
                     <div>
                       <p class="text-xs font-bold uppercase tracking-wider text-bark/45">Estado da informação</p>
                       <p class="mt-1 font-display text-lg font-bold text-bark">
-                        ${loc.establishment_confirmed ? 'Confirmada pelo estabelecimento' : votes.yes > 0 ? 'Confirmada pela comunidade' : confirmationSummaryStatus === 'ready' ? 'A aguardar confirmação' : 'Confirmações da comunidade'}
+                        ${loc.establishment_confirmed ? 'Confirmada pelo estabelecimento' : votes.yes > 0 ? 'Confirmada pela comunidade' : confirmationSummaryStatus === 'ready' ? noCommunityConfirmationsLabel() : 'Confirmações da comunidade'}
                       </p>
                     </div>
                   </div>
