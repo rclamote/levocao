@@ -415,6 +415,7 @@ const editor = `<div id="edit-place-modal" class="hidden fixed inset-0 z-[80] bg
             <p class="text-xs text-bark/45 mb-3">Escolhe só o que tens a certeza. O resto pode ficar nas notas.</p>
             <div id="edit-features" class="feature-groups"></div>
           </div>
+          <div id="edit-lodging-policy" class="hidden rounded-xl border border-sand p-3 space-y-3"></div>
 
           <div class="flex flex-col sm:flex-row gap-3 pt-2">
             <button type="submit" class="flex-1 bg-sage text-cream font-semibold py-3 rounded-full shadow-md hover:bg-moss transition active:scale-95">
