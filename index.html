@@ -564,6 +564,18 @@
     }
 
 
+    .home-place-grid:not([data-columns]) > :nth-child(n+4) { display: none; }
+    @media (min-width: 640px) {
+      .home-place-grid:not([data-columns]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .home-place-grid:not([data-columns]) > :nth-child(4) { display: block; }
+    }
+    @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+      .home-place-grid:not([data-columns]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .home-place-grid:not([data-columns]) > :nth-child(n+5) { display: block; }
+    }
+    .home-place-grid[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .home-place-grid[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
     .list-filter-shell {
       position: sticky;
       top: 82px;
@@ -649,16 +661,70 @@
 
 
     .card-trust-line {
+      display: grid;
+      gap: 0.4rem;
+      margin: 0 0 0.75rem;
+    }
+
+    .card-trust-source {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #294638;
+      font-size: 0.8125rem;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+
+    .card-trust-emblem {
+      display: inline-flex;
+      flex: 0 0 auto;
+      min-width: 1.75rem;
+      height: 1.75rem;
+      align-items: center;
+      justify-content: center;
+      padding-inline: 0.35rem;
+      border-radius: 999px;
+      background: #E5EDE0;
+      color: #294638;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-trust-source[data-source="community"] .card-trust-emblem {
+      background: #DCE8D6;
+      box-shadow: inset 0 0 0 1px #ADC1A6;
+    }
+
+    .card-trust-source[data-source="community"][data-count-tier="high"] .card-trust-emblem {
+      background: #294638;
+      color: #FFFDF7;
+    }
+
+    .card-trust-source[data-source="pending"] { color: #51564F; }
+    .card-trust-source[data-source="pending"] .card-trust-emblem {
+      border: 1px dashed #777D73;
+      background: #F0F1EE;
+      color: inherit;
+    }
+
+    .card-confirm-button {
       display: flex;
       width: 100%;
+      min-height: 44px;
       align-items: center;
-      gap: 0.55rem;
-      border-radius: 14px;
-      padding: 0.65rem 0.75rem;
-      font-size: 0.78rem;
+      gap: 0.5rem;
+      padding: 0.5rem 0.25rem;
+      border-top: 1px solid #E8DED0;
+      color: #294638;
+      font-size: 0.8125rem;
       font-weight: 700;
       line-height: 1.25;
+      text-align: start;
     }
+
+    .card-confirm-button:hover span { text-decoration: underline; }
+    .card-confirm-button:focus-visible { outline: 2px solid #294638; outline-offset: 2px; }
 
     .card-feature-slot {
       min-height: 2rem;
@@ -1136,7 +1202,7 @@
             Adicionar o teu
           </button>
         </div>
-        <div id="cards-recent" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="cards-recent" class="home-place-grid grid gap-4"></div>
         <div class="mt-5 text-center"><button type="button" onclick="showView('list')" class="inline-flex items-center gap-2 rounded-full border border-sage px-5 py-2.5 text-sm font-semibold text-sage hover:bg-sand transition">Ver mais locais <i data-lucide="arrow-right" class="w-4 h-4"></i></button></div>
       </section>
 
@@ -1145,7 +1211,7 @@
           <h2 class="font-display text-xl font-bold">Mais confirmados pela comunidade</h2>
           <span class="text-sm text-bark/55">Locais com mais confiança</span>
         </div>
-        <div id="cards-top" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <div id="cards-top" class="home-place-grid grid gap-4"></div>
         <div class="mt-5 text-center"><button type="button" onclick="showView('list')" class="inline-flex items-center gap-2 rounded-full border border-sage px-5 py-2.5 text-sm font-semibold text-sage hover:bg-sand transition">Ver mais locais <i data-lucide="arrow-right" class="w-4 h-4"></i></button></div>
       </section>
       <section class="max-w-6xl mx-auto px-5 pb-8">
@@ -1312,7 +1378,7 @@
         <div class="results-fixed-inner">
           <div class="results-fixed-card rounded-2xl px-4 py-3">
             <p id="results-region" class="text-sm font-medium text-bark/80">Resultados</p>
-            <p id="results-count" class="text-xs text-bark/50 mt-1">0 locais encontrados</p>
+            <p id="results-count" class="text-xs text-bark/50 mt-1"></p>
           </div>
         </div>
       </div>
@@ -1332,10 +1398,10 @@
           <button type="button" class="list-filter-summary w-full text-left" aria-controls="list-filter-body" aria-expanded="true" onclick="toggleListFilters()">
             <div class="min-w-0">
               <p id="filter-summary-title" class="text-sm font-semibold text-bark/85 truncate">Filtros</p>
-              <p id="filter-summary-subtitle" class="text-xs text-bark/50 mt-0.5 truncate">0 locais encontrados</p>
+              <p id="filter-summary-subtitle" class="text-xs text-bark/50 mt-0.5 truncate"></p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span id="active-filter-count" class="hidden text-xs bg-sage/10 text-sage font-semibold px-2.5 py-1 rounded-full">0</span>
+              <span id="active-filter-count" class="hidden text-xs bg-sage/10 text-sage font-semibold px-2.5 py-1 rounded-full"></span>
               <span class="inline-flex items-center gap-1 bg-sage text-cream font-semibold px-3 py-2 rounded-full text-sm">
                 <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
                 Filtros
@@ -1468,7 +1534,7 @@
             <h1 id="region-title" class="font-display text-3xl sm:text-4xl font-bold text-bark leading-tight mb-3">Onde levar o cão?</h1>
             <p id="region-intro" class="text-bark/70 text-lg max-w-2xl">Descobre locais pet-friendly, com informação prática para ires com o teu cão sem surpresas.</p>
             <div class="mt-5 flex flex-wrap gap-2 text-sm">
-              <span id="region-count-pill" class="bg-white/85 border border-sand rounded-full px-3 py-1.5 text-bark/70">0 locais</span>
+              <span id="region-count-pill" class="bg-white/85 border border-sand rounded-full px-3 py-1.5 text-bark/70"></span>
               <span class="bg-white/85 border border-sand rounded-full px-3 py-1.5 text-bark/70">📍 Com coordenadas</span>
               <span class="bg-white/85 border border-sand rounded-full px-3 py-1.5 text-bark/70">🐾 Feito pela comunidade</span>
             </div>
@@ -1541,13 +1607,9 @@
         <span class="text-5xl mb-4 block">📍</span>
         <h2 class="font-display text-2xl font-bold mb-2">Conheces um sítio pet-friendly?</h2>
         <p class="text-bark/60 mb-8 max-w-sm mx-auto">Ajuda-nos a crescer! Sugere um local e ajuda outros donos de cães.</p>
-        <p class="text-xs text-bark/45 mb-6 max-w-sm mx-auto">As sugestões entram primeiro em revisão e só depois ficam visíveis publicamente.</p>
+        <p class="text-xs text-bark/45 mb-6 max-w-sm mx-auto"><strong>Não precisas de conta.</strong> As sugestões entram primeiro em revisão e só depois ficam visíveis publicamente.</p>
 
         <form id="suggest-form" class="max-w-sm mx-auto text-left space-y-4">
-          <div class="rounded-2xl bg-white border border-sand p-4 text-sm text-bark/65">
-            Começa por pesquisar o local no Google. Se aparecer, preenchemos automaticamente nome, morada e coordenadas. Se não aparecer, podes escrever manualmente.
-          </div>
-
           <div class="rounded-2xl bg-sand/60 border border-sand p-4">
             <label for="sg-place-search" class="block text-sm font-semibold text-sage mb-1">Pesquisar local no Google</label>
             <div class="google-place-search-shell">
@@ -1582,13 +1644,8 @@
           </div>
 
           <div>
-            <label for="sg-city" class="block text-sm font-medium mb-1">Cidade</label>
+            <label for="sg-city" class="block text-sm font-medium mb-1">Localidade</label>
             <input id="sg-city" type="text" required class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: Portimão" />
-          </div>
-
-          <div>
-            <label for="sg-address" class="block text-sm font-medium mb-1">Morada ou zona</label>
-            <input id="sg-address" type="text" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: Rua..., Praia..., Zona antiga..." />
           </div>
 
           <div>
@@ -1605,7 +1662,7 @@
           </div>
 
           <div>
-            <label for="sg-dog-status" class="block text-sm font-medium mb-1">Estado do local</label>
+            <label for="sg-dog-status" class="block text-sm font-medium mb-1">Aceita cães?</label>
             <select id="sg-dog-status" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition">
               <option value="yes">✅ Aceita cães</option>
               <option value="maybe">⚠️ Com restrições</option>
@@ -1614,22 +1671,44 @@
           </div>
 
           <div>
-            <p class="block text-sm font-medium mb-1">Condições úteis</p>
-            <p class="text-xs text-bark/45 mb-3">Escolhe só o que tens a certeza. O resto pode ficar nas notas.</p>
+            <p class="block text-sm font-medium mb-1">Onde pode ficar o cão?</p>
+            <p class="text-xs text-bark/55 mb-2">Marca só o que sabes. Podes deixar em branco.</p>
             <div id="sg-features" class="feature-groups"></div>
           </div>
 
-          <div>
-            <label for="sg-notes" class="block text-sm font-medium mb-1">Notas (opcional)</label>
-            <textarea id="sg-notes" rows="3" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition resize-none" placeholder="Ex: deixam entrar nas zonas comuns, algumas lojas não aceitam, trela obrigatória..."></textarea>
-          </div>
+          <details id="sg-more-details" class="rounded-2xl border border-sand bg-white p-3">
+            <summary class="cursor-pointer py-1 text-sm font-semibold text-sage">Mais detalhes <span class="font-normal">(opcional)</span></summary>
+            <div class="mt-3 space-y-4">
+              <div>
+                <label for="sg-address" class="block text-sm font-medium mb-1">Morada ou zona</label>
+                <input id="sg-address" type="text" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: Rua..., Praia..., Zona antiga..." />
+              </div>
+              <div>
+                <label for="sg-notes" class="block text-sm font-medium mb-1">Notas (opcional)</label>
+                <textarea id="sg-notes" rows="3" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition resize-none" placeholder="Ex: deixam entrar nas zonas comuns, algumas lojas não aceitam, trela obrigatória..."></textarea>
+              </div>
 
-          <div>
-            <label for="sg-website" class="block text-sm font-medium mb-1">Website (opcional)</label>
-            <input id="sg-website" type="url" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: www.cafepark.pt" />
-          </div>
+              <div>
+                <label for="sg-website" class="block text-sm font-medium mb-1">Website (opcional)</label>
+                <input id="sg-website" type="url" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: www.cafepark.pt" />
+              </div>
+              <div id="sg-extra-features" class="feature-groups"></div>
+            </div>
+          </details>
 
-          <div id="suggest-explorer-box" class="rounded-2xl border border-sage/25 bg-sage/5 p-4">
+          <details data-contribution-contact class="rounded-2xl border border-sand bg-white p-3">
+            <summary class="cursor-pointer py-1 text-sm font-semibold text-sage">Podemos contactar-te se tivermos dúvidas? <span class="font-normal">(opcional)</span></summary>
+            <p class="mt-2 text-xs text-bark/65">Podes deixar um, ambos ou nenhum. O contacto é privado e só é usado pela administração do Levocão para tratar desta contribuição.</p>
+            <p data-contact-unavailable class="mt-2 text-xs text-bark/65">O envio de contactos não está ativo aqui. Podes continuar sem deixar contacto.</p>
+            <fieldset disabled class="mt-3 space-y-3">
+              <label class="block text-sm" for="sg-contact-email">Email (opcional)</label>
+              <input id="sg-contact-email" type="email" autocomplete="email" maxlength="254" class="w-full rounded-xl border border-sand bg-white px-3 py-2.5 text-base" />
+              <label class="block text-sm" for="sg-contact-whatsapp">WhatsApp (opcional)</label>
+              <input id="sg-contact-whatsapp" type="tel" autocomplete="tel" maxlength="32" placeholder="+351…" class="w-full rounded-xl border border-sand bg-white px-3 py-2.5 text-base" />
+            </fieldset>
+          </details>
+
+          <div id="suggest-explorer-box" class="hidden rounded-2xl border border-sage/25 bg-sage/5 p-4">
             <div class="flex items-start justify-between gap-3 mb-3">
               <div>
                 <p class="text-sm font-semibold text-bark">🐾 Quem descobriu este local?</p>
@@ -1653,7 +1732,7 @@
 
         <div id="suggest-success" class="hidden mt-6 p-4 bg-sage/10 rounded-2xl text-sage font-medium">
           ✅ Obrigado pela sugestão! Adicionado pela comunidade · em revisão.
-          <div class="mt-2 text-sm text-bark/70">O local só fica visível no site depois da tua confirmação no painel Admin.</div>
+          <div class="mt-2 text-sm text-bark/70">Vamos verificar a informação antes de publicar o local.</div>
           <div class="mt-4">
             <button type="button" onclick="resetSuggestForm()" class="inline-flex items-center gap-2 bg-white text-sage border border-sage font-semibold px-4 py-2 rounded-full hover:bg-sand transition">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
@@ -1668,174 +1747,7 @@
       </div>
     </div>
 
-<div id="view-admin" class="hidden">
-  <div class="max-w-3xl mx-auto px-5 py-6 view-transition">
-    <div class="flex items-start justify-between gap-4 mb-4">
-      <div>
-        <h2 class="font-display text-xl font-bold">Painel Admin</h2>
-        <p class="text-sm text-bark/55 mt-1">Tudo o que precisa da tua atenção, sem repetições.</p>
-      </div>
-      <div class="flex flex-col sm:flex-row items-end gap-2">
-        <button type="button" onclick="refreshAdmin()" class="text-sage font-medium text-sm flex items-center gap-1 whitespace-nowrap">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i> Atualizar tudo
-        </button>
-        <button type="button" onclick="showView('home')" class="text-sage font-medium text-sm flex items-center gap-1">
-          <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
-        </button>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-3 gap-3 mb-6">
-      <div class="bg-white border border-sand rounded-2xl p-4 shadow-sm">
-        <p class="text-xs sm:text-sm text-bark/55">A tratar</p>
-        <p id="admin-action-count" class="font-display text-2xl font-bold mt-1">0</p>
-      </div>
-      <div class="bg-white border border-sand rounded-2xl p-4 shadow-sm">
-        <p class="text-xs sm:text-sm text-bark/55">Ativos</p>
-        <p id="admin-places-count" class="font-display text-2xl font-bold mt-1">0</p>
-      </div>
-      <div class="bg-white border border-sand rounded-2xl p-4 shadow-sm">
-        <p class="text-xs sm:text-sm text-bark/55">Com falhas</p>
-        <p id="admin-incomplete-count" class="font-display text-2xl font-bold mt-1">0</p>
-      </div>
-    </div>
-
-    <section class="mb-6 rounded-2xl border border-sand bg-white p-4 shadow-sm">
-      <div class="mb-4">
-        <h3 class="font-display text-lg font-bold">Convite para adicionar locais</h3>
-        <p class="mt-1 text-sm text-bark/50">Comparação simples das duas versões do texto.</p>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full min-w-[560px] text-left text-sm">
-          <thead class="text-xs uppercase tracking-wide text-bark/45">
-            <tr>
-              <th class="pb-2 pr-4 font-semibold">Versão</th>
-              <th class="pb-2 px-3 text-right font-semibold">Apresentações</th>
-              <th class="pb-2 px-3 text-right font-semibold">Cliques</th>
-              <th class="pb-2 pl-3 text-right font-semibold">Locais enviados</th>
-            </tr>
-          </thead>
-          <tbody id="admin-prompt-stats" class="divide-y divide-sand">
-            <tr><td colspan="4" class="py-4 text-bark/45">A carregar resultados...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <div class="mb-5 overflow-x-auto">
-      <div class="inline-flex min-w-full rounded-2xl border border-sand bg-white p-1 shadow-sm" role="tablist" aria-label="Áreas do painel admin">
-        <button id="admin-tab-action" type="button" role="tab" onclick="setAdminTab('action')" class="admin-tab flex-1 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition">A tratar <span id="admin-tab-action-count" class="ml-1 opacity-60">0</span></button>
-        <button id="admin-tab-places" type="button" role="tab" onclick="setAdminTab('places')" class="admin-tab flex-1 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition">Locais ativos <span id="admin-tab-places-count" class="ml-1 opacity-60">0</span></button>
-        <button id="admin-tab-explorers" type="button" role="tab" onclick="setAdminTab('explorers')" class="admin-tab flex-1 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition">Exploradores <span id="admin-tab-explorers-count" class="ml-1 opacity-60">0</span></button>
-        <button id="admin-tab-whatsapp" type="button" role="tab" onclick="setAdminTab('whatsapp')" class="admin-tab flex-1 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition">WhatsApp</button>
-        <button id="admin-tab-quality" type="button" role="tab" onclick="setAdminTab('quality')" class="admin-tab flex-1 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition">Qualidade <span id="admin-tab-quality-count" class="ml-1 opacity-60">0</span></button>
-      </div>
-    </div>
-
-    <div class="sticky top-2 z-30 mb-5 grid sm:grid-cols-2 gap-3 rounded-2xl border border-sand bg-cream/95 p-2 shadow-sm backdrop-blur">
-      <input id="admin-search" type="text" placeholder="Procurar por nome ou cidade..." class="w-full px-4 py-3 rounded-2xl border border-sand bg-white outline-none focus:border-sage transition shadow-sm" oninput="handleAdminSearch()" />
-      <select id="admin-category-filter" class="w-full px-4 py-3 rounded-2xl border border-sand bg-white outline-none focus:border-sage transition shadow-sm" onchange="handleAdminCategoryFilter()">
-        <option value="">Todas as categorias</option>
-        <option value="Comer & Beber">Comer & Beber</option>
-        <option value="Praia">Praias</option>
-        <option value="Alojamento">Alojamentos</option>
-        <option value="Espaços comerciais">Espaços comerciais</option>
-        <option value="Soltar o cão">Soltar o cão</option>
-        <option value="Passear com o cão">Passear com o cão</option>
-        <option value="Experiências">Experiências</option>
-      </select>
-    </div>
-
-    <section id="admin-panel-action" role="tabpanel" class="admin-panel space-y-6">
-    <div class="bg-white border border-sand rounded-2xl p-4 shadow-sm">
-      <div class="flex items-center justify-between gap-3 mb-3">
-        <div>
-          <h3 class="font-display text-lg font-bold">Alterações comunicadas</h3>
-          <p class="text-sm text-bark/50 mt-1">Avisos da comunidade que ainda precisam de verificação.</p>
-        </div>
-        <span id="admin-change-reports-count" class="rounded-full bg-sand px-3 py-1 text-sm font-bold text-bark">0</span>
-      </div>
-      <div id="admin-change-reports" class="space-y-3"></div>
-      <p id="admin-change-reports-empty" class="hidden text-sm text-bark/50 py-5 text-center">Não há alterações por verificar.</p>
-    </div>
-
-    <div class="bg-white border border-sand rounded-2xl p-4 shadow-sm">
-      <div class="flex items-center justify-between gap-3 mb-3">
-        <h3 class="font-display text-lg font-bold">Sugestões pendentes</h3>
-        <span id="admin-pending-count" class="rounded-full bg-sand px-3 py-1 text-sm font-bold text-bark">0</span>
-      </div>
-      <div id="admin-suggestions" class="space-y-3"></div>
-      <p id="admin-empty" class="hidden text-sm text-bark/50 py-6 text-center">Não há sugestões pendentes neste momento.</p>
-    </div>
-    </section>
-
-    <section id="admin-panel-quality" role="tabpanel" class="admin-panel hidden">
-    <div class="bg-[#FFF8EE] border border-[#E8D9BB] rounded-2xl p-4 shadow-sm">
-      <div class="flex items-center justify-between gap-3 mb-3">
-        <div>
-          <h3 class="font-display text-lg font-bold">Locais incompletos</h3>
-          <p class="text-sm text-bark/55 mt-1">Sem zona completa e/ou coordenadas.</p>
-        </div>
-      </div>
-      <div id="admin-incomplete-places" class="space-y-3"></div>
-      <p id="admin-incomplete-empty" class="hidden text-sm text-bark/50 py-6 text-center">Todos os locais ativos já têm zona completa e coordenadas.</p>
-    </div>
-    </section>
-
-
-    <section id="admin-panel-whatsapp" role="tabpanel" class="admin-panel hidden">
-      <div class="bg-white border border-sand rounded-2xl p-4 shadow-sm">
-        <h3 class="font-display text-lg font-bold">Contactos WhatsApp</h3>
-        <p class="text-sm text-bark/55 mt-1">Atualiza ao guardar um contacto e ao abrir este separador. Os cliques não garantem mensagens ou reservas.</p>
-        <div class="flex flex-wrap gap-3 my-4">
-          <input id="admin-wa-search" aria-label="Pesquisar contactos WhatsApp" placeholder="Pesquisar local ou concelho" oninput="renderWhatsAppTable()" class="border border-sand rounded-xl px-3 py-2">
-          <select id="admin-wa-sort" aria-label="Ordenar contactos WhatsApp" onchange="renderWhatsAppTable()" class="border border-sand rounded-xl px-3 py-2">
-            <option value="clicks_30d">Mais cliques em 30 dias</option><option value="clicks_total">Mais cliques totais</option><option value="name">Nome A–Z</option>
-          </select>
-          <button type="button" onclick="loadWhatsAppTable()" class="text-sage font-semibold px-3 py-2">Atualizar</button>
-        </div>
-        <p id="admin-wa-summary" role="status" class="text-sm text-bark/55 mb-3"></p>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left">
-            <thead><tr class="border-b border-sand"><th class="p-3">Local</th><th class="p-3">Concelho</th><th class="p-3">WhatsApp</th><th class="p-3">Estado do botão</th><th class="p-3 text-right">Cliques · 30 dias</th><th class="p-3 text-right">Cliques totais</th></tr></thead>
-            <tbody id="admin-wa-rows"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="admin-panel-explorers" role="tabpanel" class="admin-panel hidden">
-      <div class="bg-white border border-sand rounded-2xl p-4 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div>
-            <h3 class="font-display text-lg font-bold">Cães Exploradores</h3>
-            <p class="text-sm text-bark/55 mt-1">Todos os perfis criados, incluindo os privados. Informação visível apenas para o Admin.</p>
-          </div>
-          <button type="button" onclick="loadAdminDogExplorers()" class="text-sm text-sage font-semibold">Atualizar</button>
-        </div>
-        <div class="grid grid-cols-3 gap-2 mb-4">
-          <div class="rounded-xl bg-sand/50 p-3"><p class="text-xs text-bark/60">Total</p><p id="admin-explorers-total" class="font-display text-xl font-bold">—</p></div>
-          <div class="rounded-xl bg-sand/50 p-3"><p class="text-xs text-bark/60">Públicos</p><p id="admin-explorers-public" class="font-display text-xl font-bold">—</p></div>
-          <div class="rounded-xl bg-sand/50 p-3"><p class="text-xs text-bark/60">Privados</p><p id="admin-explorers-private" class="font-display text-xl font-bold">—</p></div>
-        </div>
-        <input id="admin-explorers-search" type="search" aria-label="Pesquisar Exploradores" placeholder="Pesquisar pelo nome do cão..." oninput="renderAdminDogExplorers()" class="mb-4 w-full rounded-xl border border-sand bg-white px-3 py-2.5 outline-none focus:border-sage" />
-        <p id="admin-explorers-status" role="status" class="text-sm text-bark/55 mb-3">Abre este separador para carregar os perfis.</p>
-        <div id="admin-explorers-list" class="grid gap-3 sm:grid-cols-2"></div>
-        <div id="admin-explorer-detail" class="mt-5 hidden rounded-2xl border border-sage/20 bg-sage/5 p-4" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section id="admin-panel-places" role="tabpanel" class="admin-panel hidden">
-    <div class="bg-white border border-sand rounded-2xl p-4 shadow-sm">
-      <div class="flex items-center justify-between gap-3 mb-3">
-        <h3 class="font-display text-lg font-bold">Locais ativos</h3>
-      </div>
-      <div id="admin-places" class="space-y-3"></div>
-      <p id="admin-places-empty" class="hidden text-sm text-bark/50 py-6 text-center">Não há locais ativos.</p>
-    </div>
-    </section>
-  </div>
-</div>
+    <div id="admin-view-slot"></div>
 
     <aside
       id="community-prompt"
@@ -1874,7 +1786,7 @@
 
 
     <div id="change-report-modal" class="hidden fixed inset-0 z-[90] bg-black/40 p-4">
-      <div class="max-w-lg mx-auto bg-cream rounded-3xl border border-sand shadow-xl mt-16">
+      <div class="max-w-lg mx-auto bg-cream rounded-3xl border border-sand shadow-xl mt-4 sm:mt-16 max-h-[85dvh] overflow-y-auto">
         <div class="p-5 border-b border-sand flex items-start justify-between gap-4">
           <div>
             <h3 class="font-display text-xl font-bold">Indicar uma alteração</h3>
@@ -1890,6 +1802,17 @@
             <textarea id="change-report-details" required minlength="5" maxlength="1000" rows="5" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition resize-none" placeholder="Por exemplo: agora só aceitam cães na esplanada."></textarea>
             <p class="text-xs text-bark/45 mt-1">Vamos verificar antes de alterar a informação publicada.</p>
           </div>
+          <details data-contribution-contact class="rounded-2xl border border-sand bg-white p-3">
+            <summary class="cursor-pointer py-1 text-sm font-semibold text-sage">Podemos contactar-te se tivermos dúvidas? <span class="font-normal">(opcional)</span></summary>
+            <p class="mt-2 text-xs text-bark/65">Podes deixar um, ambos ou nenhum. O contacto é privado e só é usado pela administração do Levocão para tratar desta contribuição.</p>
+            <p data-contact-unavailable class="mt-2 text-xs text-bark/65">O envio de contactos não está ativo aqui. Podes continuar sem deixar contacto.</p>
+            <fieldset disabled class="mt-3 space-y-3">
+              <label class="block text-sm" for="cr-contact-email">Email (opcional)</label>
+              <input id="cr-contact-email" type="email" autocomplete="email" maxlength="254" class="w-full rounded-xl border border-sand bg-white px-3 py-2.5 text-base" />
+              <label class="block text-sm" for="cr-contact-whatsapp">WhatsApp (opcional)</label>
+              <input id="cr-contact-whatsapp" type="tel" autocomplete="tel" maxlength="32" placeholder="+351…" class="w-full rounded-xl border border-sand bg-white px-3 py-2.5 text-base" />
+            </fieldset>
+          </details>
           <div id="change-report-error" class="hidden text-sm text-red-600"></div>
           <button type="submit" class="w-full inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sage px-4 py-3 font-semibold text-cream shadow-sm transition hover:bg-moss">
             <i data-lucide="send" class="w-4 h-4"></i> Enviar para verificação
@@ -1932,260 +1855,7 @@
       </div>
     </div>
 
-    <div id="edit-place-modal" class="hidden fixed inset-0 z-[80] bg-black/40 p-4">
-      <div class="max-w-2xl mx-auto bg-cream rounded-3xl border border-sand shadow-xl mt-8 max-h-[90vh] overflow-y-auto">
-        <div class="p-5 border-b border-sand flex items-center justify-between">
-          <div>
-            <h3 class="font-display text-xl font-bold">Editar local</h3>
-            <p class="text-sm text-bark/55">Atualiza a informação do local ativo.</p>
-          </div>
-          <button type="button" onclick="closeEditPlaceModal()" class="p-2 rounded-full hover:bg-sand transition">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
-
-        <form id="edit-place-form" class="p-5 space-y-4">
-          <input type="hidden" id="edit-place-id" />
-          <input type="hidden" id="edit-source" value="place" />
-
-          <div>
-            <label for="edit-name" class="block text-sm font-medium mb-1">Nome do local</label>
-            <input id="edit-name" type="text" required class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" />
-          </div>
-
-          <div>
-            <label for="edit-district" class="block text-sm font-medium mb-1">Distrito</label>
-            <input id="edit-district" type="text" required class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" />
-          </div>
-
-          <div>
-            <label for="edit-municipality" class="block text-sm font-medium mb-1">Concelho</label>
-            <input id="edit-municipality" type="text" required class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" />
-          </div>
-
-          <div>
-            <label for="edit-locality" class="block text-sm font-medium mb-1">Localidade</label>
-            <input id="edit-locality" type="text" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" />
-          </div>
-
-          <div>
-            <label for="edit-city" class="block text-sm font-medium mb-1">Cidade</label>
-            <input id="edit-city" type="text" required class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" />
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between gap-3 mb-1">
-              <label for="edit-address" class="block text-sm font-medium">Morada ou zona</label>
-              <button
-                type="button"
-                onclick="openEditAddressInMaps()"
-                class="inline-flex items-center gap-1 text-xs text-sage font-semibold hover:underline"
-              >
-                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                Abrir no Google Maps
-              </button>
-            </div>
-            <input id="edit-address" type="text" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" />
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between gap-3 mb-1">
-              <label for="edit-google-place-id" class="block text-sm font-medium">Google Place ID</label>
-              <button
-                type="button"
-                onclick="openEditGooglePlaceIdInMaps()"
-                class="inline-flex items-center gap-1 text-xs text-sage font-semibold hover:underline"
-              >
-                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                Testar no Google Maps
-              </button>
-            </div>
-            <input
-              id="edit-google-place-id"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              class="w-full px-4 py-3 rounded-xl border border-sand bg-white font-mono text-sm outline-none focus:border-sage transition"
-              placeholder="Ex: ChIJ..."
-            />
-            <p class="text-xs text-bark/45 mt-1">Podes introduzir, corrigir ou apagar o identificador manualmente.</p>
-          </div>
-
-          <div>
-            <label for="edit-coordinates-paste" class="block text-sm font-medium mb-1">Colar coordenadas do Google Maps</label>
-            <input
-              id="edit-coordinates-paste"
-              type="text"
-              inputmode="decimal"
-              class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition"
-              placeholder="Ex: 37.11593148398241, -8.529349471164549"
-              oninput="handleCoordinatesPasteInput()"
-              onpaste="setTimeout(handleCoordinatesPasteInput, 0)"
-            />
-            <p id="edit-coordinates-help" class="text-xs text-bark/45 mt-1">
-              Cola aqui as duas coordenadas copiadas do Google Maps. O site preenche latitude e longitude automaticamente.
-            </p>
-          </div>
-
-          <div class="grid sm:grid-cols-2 gap-3">
-            <div>
-              <label for="edit-latitude" class="block text-sm font-medium mb-1">Latitude</label>
-              <input id="edit-latitude" type="number" step="any" inputmode="decimal" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: 37.1362" />
-            </div>
-            <div>
-              <label for="edit-longitude" class="block text-sm font-medium mb-1">Longitude</label>
-              <input id="edit-longitude" type="number" step="any" inputmode="decimal" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: -8.5371" />
-            </div>
-          </div>
-
-          <p class="text-xs text-bark/45 -mt-2">
-            Para o futuro “Perto de mim”. O botão do Google Maps abre a morada; depois copia as coordenadas e cola no campo acima.
-          </p>
-
-          <div>
-            <label for="edit-type" class="block text-sm font-medium mb-1">Categoria</label>
-            <select id="edit-type" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition">
-              <option>Comer & Beber</option>
-              <option>Praia</option>
-              <option>Alojamento</option>
-              <option>Espaços comerciais</option>
-              <option>Soltar o cão</option>
-              <option>Passear com o cão</option>
-              <option>Experiências</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="edit-dog-status" class="block text-sm font-medium mb-1">Estado do local</label>
-            <select id="edit-dog-status" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition">
-              <option value="yes">✅ Aceita cães</option>
-              <option value="maybe">⚠️ Com restrições</option>
-              <option value="no">❌ Não aceita cães</option>
-            </select>
-          </div>
-
-
-          <div class="rounded-2xl border border-sand bg-sand/35 p-4">
-            <label class="flex items-start gap-3 cursor-pointer">
-              <input id="edit-establishment-confirmed" type="checkbox" class="mt-1 h-4 w-4 accent-[#5B7553]" onchange="toggleEstablishmentConfirmationDate()" />
-              <span>
-                <strong class="block text-sm text-bark">Informação confirmada pelo estabelecimento</strong>
-                <span class="block text-xs text-bark/50 mt-1">Assinala apenas depois de o próprio espaço confirmar as condições.</span>
-              </span>
-            </label>
-            <div id="edit-establishment-date-wrap" class="hidden mt-3">
-              <label for="edit-establishment-confirmed-at" class="block text-sm font-medium mb-1">Data da confirmação</label>
-              <input id="edit-establishment-confirmed-at" type="date" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" />
-            </div>
-          </div>
-
-          <div>
-            <label for="edit-description" class="block text-sm font-medium mb-1">Descrição</label>
-            <textarea id="edit-description" rows="3" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition resize-none"></textarea>
-          </div>
-
-          <div>
-            <label for="edit-notes" class="block text-sm font-medium mb-1">Notas</label>
-            <textarea id="edit-notes" rows="3" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition resize-none"></textarea>
-          </div>
-
-          <div>
-            <label for="edit-website" class="block text-sm font-medium mb-1">Website</label>
-            <input id="edit-website" type="url" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" />
-          </div>
-
-          <section id="edit-whatsapp-section" class="rounded-2xl border border-sage/25 bg-sage/5 p-4 space-y-4">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <p class="font-display text-lg font-bold text-bark">Contacto WhatsApp</p>
-                <p class="mt-1 text-xs text-bark/55">Piloto para os primeiros negócios. O contacto só aparece no site enquanto estiver ativo.</p>
-              </div>
-              <span id="edit-whatsapp-status" class="rounded-full bg-white px-3 py-1 text-xs font-semibold text-bark/55 ring-1 ring-sand">Sem contacto</span>
-            </div>
-
-            <label class="flex items-start gap-3 cursor-pointer">
-              <input id="edit-whatsapp-enabled" type="checkbox" class="mt-1 h-4 w-4 accent-[#5B7553]" />
-              <span>
-                <strong class="block text-sm text-bark">Mostrar botão na página do local</strong>
-                <span class="block text-xs text-bark/50 mt-1">Ativa apenas depois de o negócio autorizar a publicação do contacto.</span>
-              </span>
-            </label>
-
-            <div>
-              <label for="edit-whatsapp-number" class="block text-sm font-medium mb-1">Número de WhatsApp</label>
-              <input id="edit-whatsapp-number" type="tel" inputmode="tel" autocomplete="off" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" placeholder="Ex: +351 912 345 678" />
-              <p class="mt-1 text-xs text-bark/45">Para números portugueses, podes escrever apenas os 9 algarismos.</p>
-            </div>
-
-            <div class="grid gap-3 sm:grid-cols-3">
-              <div>
-                <label for="edit-whatsapp-access-type" class="block text-sm font-medium mb-1">Tipo de acesso</label>
-                <select id="edit-whatsapp-access-type" class="w-full px-3 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition text-sm">
-                  <option value="pilot">Piloto gratuito</option>
-                  <option value="gift">Oferta</option>
-                  <option value="paid">Pago</option>
-                </select>
-              </div>
-              <div>
-                <label for="edit-whatsapp-active-from" class="block text-sm font-medium mb-1">Início</label>
-                <input id="edit-whatsapp-active-from" type="date" class="w-full px-3 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition text-sm" />
-              </div>
-              <div>
-                <label for="edit-whatsapp-active-until" class="block text-sm font-medium mb-1">Fim opcional</label>
-                <input id="edit-whatsapp-active-until" type="date" class="w-full px-3 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition text-sm" />
-              </div>
-            </div>
-
-            <div id="edit-whatsapp-stats" class="rounded-xl bg-white px-4 py-3 text-sm text-bark/65 ring-1 ring-sand">
-              Ainda não existem cliques registados.
-            </div>
-            <p id="edit-whatsapp-error" class="hidden text-sm font-medium text-red-600"></p>
-          </section>
-
-          <div>
-            <label for="edit-emoji" class="block text-sm font-medium mb-1">Emoji</label>
-            <input id="edit-emoji" type="text" maxlength="4" class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition" />
-          </div>
-
-          <div>
-            <label for="edit-photo-file" class="block text-sm font-medium mb-1">Foto do local</label>
-            <div id="edit-photo-preview" class="photo-preview-box mb-3">
-              <span>Sem foto</span>
-            </div>
-            <input id="edit-photo-url" type="hidden" />
-            <input
-              id="edit-photo-file"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              class="w-full px-4 py-3 rounded-xl border border-sand bg-white outline-none focus:border-sage transition"
-              onchange="previewEditPhotoFile()"
-            />
-            <p class="text-xs text-bark/45 mt-1">
-              Prepara a imagem no Photoshop em formato panorâmico, idealmente perto de 2100×900 px. Será usada no card e no detalhe.
-            </p>
-            <button type="button" onclick="removeEditPhoto()" class="mt-2 text-xs text-bark/55 font-semibold hover:text-red-600">
-              Remover foto
-            </button>
-          </div>
-
-          <div>
-            <p class="block text-sm font-medium mb-1">Condições úteis</p>
-            <p class="text-xs text-bark/45 mb-3">Escolhe só o que tens a certeza. O resto pode ficar nas notas.</p>
-            <div id="edit-features" class="feature-groups"></div>
-          </div>
-            <div id="edit-lodging-policy" class="hidden rounded-xl border border-sand p-3 space-y-3"></div>
-
-          <div class="flex flex-col sm:flex-row gap-3 pt-2">
-            <button type="submit" class="flex-1 bg-sage text-cream font-semibold py-3 rounded-full shadow-md hover:bg-moss transition active:scale-95">
-              Guardar alterações
-            </button>
-            <button type="button" onclick="closeEditPlaceModal()" class="flex-1 bg-white text-sage font-semibold py-3 rounded-full border border-sage hover:bg-sand transition">
-              Cancelar
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <div id="admin-editor-slot"></div>
 
     <div id="login-modal" class="hidden fixed inset-0 z-[100] bg-black/40 p-4">
       <div class="max-w-md mx-auto bg-white rounded-3xl border border-sand shadow-xl mt-12 max-h-[90vh] overflow-y-auto">
@@ -2378,6 +2048,7 @@
     let supabaseClient = null;
     let locations = [];
     let confirmationSummaryMap = {};
+    let confirmationSummaryStatus = 'loading';
     let userVoteMap = {};
     let whatsappContactMap = {};
     let whatsappAdminStatsMap = {};
@@ -2866,13 +2537,13 @@
       return [type];
     }
 
-    function buildFeaturesCheckboxes(targetId, inputName) {
+    function buildFeaturesCheckboxes(targetId, inputName, groups = FEATURE_GROUPS) {
       const container = document.getElementById(targetId);
       if (!container) return;
 
-      container.innerHTML = FEATURE_GROUPS.map((group) => `
+      container.innerHTML = groups.map((group) => `
         <div class="feature-group">
-          <p class="feature-group-title">${group.title}</p>
+          ${group.title ? `<p class="feature-group-title">${group.title}</p>` : ''}
           <div class="flex flex-wrap gap-2">
             ${group.items.map((feature) => `
               <label class="feature-chip">
@@ -3464,25 +3135,34 @@
 
         if (error) throw error;
 
-        const englishTranslations = await loadEnglishPlaceTranslations();
-        locations = (data || []).map((row) => {
-          const place = normalizePlace(row);
-          const translation = englishTranslations[String(place.id)];
-          if (translation?.description) place.desc = translation.description;
-          if (translation?.notes) place.notes = translation.notes;
-          return place;
-        });
+        if (!Array.isArray(data) || !data.length) throw new Error('Catálogo sem locais na resposta');
+        locations = data.map(normalizePlace);
+        placesLoaded = true;
+        renderZoneFilters();
 
-        await Promise.all([
+        // Start showing places immediately; votes, translations and contacts enrich them later.
+        renderHomeSections();
+        renderCards('cards-list', getFiltered());
+        updateAdminCounts();
+
+        if (loading) loading.classList.add('hidden');
+        const loadedLocations = locations;
+        const [translationResult] = await Promise.allSettled([
+          loadEnglishPlaceTranslations(),
           loadConfirmationSummary(),
           loadUserVotes(),
           loadPublicWhatsAppContacts()
         ]);
+        if (locations !== loadedLocations) return;
 
-        renderZoneFilters();
+        const translations = translationResult.status === 'fulfilled' ? translationResult.value : {};
+        for (const place of loadedLocations) {
+          const translation = translations[String(place.id)];
+          if (translation?.description) place.desc = translation.description;
+          if (translation?.notes) place.notes = translation.notes;
+        }
         renderHomeSections();
         renderCards('cards-list', getFiltered());
-        updateAdminCounts();
       } catch (error) {
         console.error('Erro ao carregar locais:', error);
         alert('Não foi possível carregar os locais do Supabase.');
@@ -3492,66 +3172,50 @@
     }
 
     async function loadConfirmationSummary() {
-      confirmationSummaryMap = {};
-      if (!locations.length) return;
+      const sourceLocations = locations;
+      if (!sourceLocations.length) return;
+      confirmationSummaryStatus = 'loading';
 
       try {
-        const placeIds = locations.map(loc => loc.id);
-
-        const { data, error } = await supabaseClient
-          .from('place_confirmations')
-          .select('place_id, vote_type, created_at, updated_at')
-          .in('place_id', placeIds);
-
-        if (error) throw error;
-
+        const placeIds = sourceLocations.map(loc => loc.id);
         const grouped = {};
+        const pageSize = 500;
 
-        (data || []).forEach((row) => {
-          if (!grouped[row.place_id]) {
-            grouped[row.place_id] = {
-              yes: 0,
-              no: 0,
-              maybe: 0,
-              lastUpdated: null
-            };
-          }
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await supabaseClient
+            .from('place_confirmations')
+            .select('place_id, vote_type, created_at, updated_at')
+            .in('place_id', placeIds)
+            .order('id', { ascending: true })
+            .range(offset, offset + pageSize - 1);
 
-          if (row.vote_type === 'yes') {
-            grouped[row.place_id].yes += 1;
-            const rowDate = row.updated_at || row.created_at;
-            if (!grouped[row.place_id].lastUpdated || new Date(rowDate) > new Date(grouped[row.place_id].lastUpdated)) {
-              grouped[row.place_id].lastUpdated = rowDate;
+          if (locations !== sourceLocations) return;
+          if (error) throw error;
+
+          for (const row of data || []) {
+            const votes = grouped[row.place_id] ||= { yes: 0, no: 0, maybe: 0, lastUpdated: null };
+            if (row.vote_type === 'yes') {
+              votes.yes += 1;
+              const rowDate = row.updated_at || row.created_at;
+              if (rowDate && Number.isFinite(Date.parse(rowDate)) &&
+                  (!votes.lastUpdated || Date.parse(rowDate) > Date.parse(votes.lastUpdated))) {
+                votes.lastUpdated = rowDate;
+              }
+            } else if (row.vote_type === 'no' || row.vote_type === 'maybe') {
+              votes[row.vote_type] += 1;
             }
           }
-          if (row.vote_type === 'no') grouped[row.place_id].no += 1;
-          if (row.vote_type === 'maybe') grouped[row.place_id].maybe += 1;
-        });
+          if (!data || data.length < pageSize) break;
+        }
 
-        locations.forEach((loc) => {
-          const initialConfirmations = Number(loc.confirmations || 0);
-          const communityVotes = grouped[loc.id];
-          confirmationSummaryMap[loc.id] = communityVotes ? {
-            ...communityVotes,
-            yes: initialConfirmations + communityVotes.yes
-          } : {
-            yes: initialConfirmations,
-            no: 0,
-            maybe: 0,
-            lastUpdated: null
-          };
-        });
+        // A ficha pode ter um contador editorial inicial; não é um voto da comunidade.
+        confirmationSummaryMap = grouped;
+        confirmationSummaryStatus = 'ready';
       } catch (error) {
+        if (locations !== sourceLocations) return;
         console.error('Erro ao carregar confirmações:', error);
-
-        locations.forEach((loc) => {
-          confirmationSummaryMap[loc.id] = {
-            yes: Number(loc.confirmations || 0),
-            no: 0,
-            maybe: 0,
-            lastUpdated: null
-          };
-        });
+        confirmationSummaryMap = {};
+        confirmationSummaryStatus = 'unavailable';
       }
     }
 
@@ -3916,7 +3580,7 @@
     }
 
     function getLodgingCardPolicy(loc) {
-      if (loc.displayType !== 'Alojamento' || loc.dog_status !== 'yes') return '';
+      if (loc.displayType !== 'Alojamento' || loc.dog_status === 'no') return '';
       const p = parseLodgingPolicy(loc.features);
       const t = lodgingText;
       const limits = [
@@ -4008,7 +3672,7 @@
         title.textContent = pieces.length ? pieces.join(' · ') : 'Filtros';
       }
 
-      if (subtitle) {
+      if (subtitle && placesLoaded) {
         subtitle.textContent = `${list.length} ${list.length === 1 ? 'local encontrado' : 'locais encontrados'}`;
       }
 
@@ -4217,7 +3881,7 @@
           currentFeatureFilters.every(filterKey => locationHasFeatureFilter(loc, filterKey));
         const matchNearMe = !nearMeActive || hasValidCoordinates(loc);
         const matchLodging = currentFilter !== 'Alojamento' || !Object.values(lodgingFilters).some(Boolean) ||
-          (loc.dog_status === 'yes' && matchesLodgingFilters(parseLodgingPolicy(loc.features), lodgingFilters));
+          (loc.dog_status !== 'no' && matchesLodgingFilters(parseLodgingPolicy(loc.features), lodgingFilters));
 
         return matchCat && matchSearch && matchDistrict && matchMunicipality && matchLocality && matchFeatures && matchNearMe && matchLodging;
       });
@@ -4254,6 +3918,8 @@
       if (btn) btn.classList.add('active');
     }
 
+    let placesLoaded = false;
+
     function getRecentLocations(limit = 6) {
       return locations
         .slice()
@@ -4269,8 +3935,8 @@
       const recentIds = new Set(getRecentLocations(limit).map(l => l.id));
 
       return locations
-        .filter(loc => !recentIds.has(loc.id))
-        .sort((a, b) => getConfirmationCount(b.id) - getConfirmationCount(a.id))
+        .filter(loc => !recentIds.has(loc.id) && getConfirmationCount(loc.id) > 0)
+        .sort((a, b) => getConfirmationCount(b.id) - getConfirmationCount(a.id) || b.id - a.id)
         .slice(0, limit);
     }
 
@@ -4471,42 +4137,45 @@
       }).format(date);
     }
 
-    function getLatestConfirmationDate(loc) {
-      const votes = getStoredPlaceVotes(loc.id);
-      const dates = [
-        loc.establishment_confirmed ? loc.establishment_confirmed_at : null,
-        votes.yes > 0 ? votes.lastUpdated : null
-      ].filter(value => value && Number.isFinite(new Date(value).getTime()));
-      if (!dates.length) return '';
-      return formatConfirmationDate(dates.reduce((latest, value) =>
-        new Date(value) > new Date(latest) ? value : latest));
+    function noCommunityConfirmationsLabel() {
+      return document.documentElement.lang === 'en'
+        ? 'No community confirmations yet'
+        : 'Ainda sem confirmações da comunidade';
     }
 
-    function getCardTrustBadge(loc) {
+    function renderCardTrust(loc) {
       const votes = getStoredPlaceVotes(loc.id);
-
-      if (loc.establishment_confirmed) {
-        return {
-          text: 'Confirmado pelo estabelecimento',
-          communityText: votes.yes > 0
-            ? (votes.yes === 1 ? '👤 1 pessoa confirmou' : '👥 ' + votes.yes + ' pessoas confirmaram')
-            : '',
-          icon: 'store',
-          className: 'bg-sage/10 text-sage border border-sage/15'
-        };
-      }
+      const sources = [];
 
       if (votes.yes > 0) {
-        return {
-          text: votes.yes === 1
-            ? 'Confirmado pela comunidade'
-            : 'Confirmado pela comunidade · ' + votes.yes + ' pessoas',
-          icon: 'badge-check',
-          className: 'bg-sage/10 text-sage border border-sage/15'
-        };
+        sources.push([
+          'community',
+          String(votes.yes),
+          'Confirmações da comunidade',
+          votes.yes >= 3 ? 'high' : 'low'
+        ]);
       }
+      if (loc.establishment_confirmed) {
+        sources.push([
+          'establishment',
+          '<i data-lucide="store" class="h-4 w-4" aria-hidden="true"></i>',
+          'Confirmado pelo estabelecimento'
+        ]);
+      }
+      if (!sources.length && confirmationSummaryStatus === 'ready') {
+        sources.push([
+          'pending',
+          '<i data-lucide="clock-3" class="h-4 w-4" aria-hidden="true"></i>',
+          noCommunityConfirmationsLabel()
+        ]);
+      }
+      if (!sources.length) return '';
 
-      return null;
+      return `<div class="card-trust-line">${sources.map(([source, emblem, label, countTier]) => `
+        <div class="card-trust-source" data-source="${source}"${countTier ? ` data-count-tier="${countTier}"` : ''}>
+          <span class="card-trust-emblem">${emblem}</span>
+          <span>${label}</span>
+        </div>`).join('')}</div>`;
     }
 
     function getDogExplorerPreviewState() {
@@ -4869,16 +4538,14 @@
       const recentBadge = loc.createdAt && (Date.now() - new Date(loc.createdAt).getTime()) <= 7 * 24 * 60 * 60 * 1000
         ? '<span class="text-xs bg-white/90 text-sage font-medium px-2.5 py-1 rounded-full border border-sand">Novo</span>'
         : '';
-      const lastConfirmationDate = getLatestConfirmationDate(loc);
       const locationLine = getCardLocationLine(loc);
       const primaryFeature = getPrimaryFeatureBadge(loc);
-      const trustBadge = getCardTrustBadge(loc);
       const dogExplorerPreview = renderDogExplorerCardPreview(loc.id);
       const photoUrl = loc.photo_url || '';
       const safeNavigationContextId = String(navigationContextId).replace(/[^a-zA-Z0-9_-]/g, '');
 
       return `
-        <article class="card-hover bg-white rounded-2xl border border-sand shadow-sm overflow-hidden cursor-pointer" onclick="if (!event.target.closest('a')) showDetailFromContext(${loc.id}, '${safeNavigationContextId}')">
+        <article class="card-hover bg-white rounded-2xl border border-sand shadow-sm overflow-hidden cursor-pointer" onclick="if (!event.target.closest('a, button')) showDetailFromContext(${loc.id}, '${safeNavigationContextId}')">
           <a href="/local/${encodeURIComponent(getPlaceSlug(loc))}" onclick="event.preventDefault(); showDetailFromContext(${loc.id}, '${safeNavigationContextId}')" class="block text-inherit no-underline" aria-label="Ver detalhes de ${loc.name}">
           <div class="h-40 relative flex items-center justify-center overflow-hidden" style="background:${grad}">
             ${photoUrl
@@ -4901,28 +4568,23 @@
               ${getDistanceLabel(loc) ? `<p class="text-xs text-sage font-semibold mt-1">📍 ${getDistanceLabel(loc)} de ti</p>` : ''}
             </div>
 
+            ${renderCardTrust(loc)}
+
             <div class="card-feature-slot">
               ${primaryFeature ? `<span class="card-feature-line ${primaryFeature.className}">${primaryFeature.text}</span>` : ''}
             </div>
 
             ${getLodgingCardPolicy(loc)}
 
-            ${trustBadge ? `
-              <div class="card-trust-line ${trustBadge.className} mb-3">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/75">
-                  <i data-lucide="${trustBadge.icon}" class="h-3.5 w-3.5"></i>
-                </span>
-                <span class="min-w-0">
-                <span class="block">${trustBadge.text}</span>
-                ${trustBadge.communityText ? `<span class="mt-0.5 block text-xs font-medium text-bark/55">${trustBadge.communityText}</span>` : ''}
-                ${lastConfirmationDate ? `<span class="mt-1 block text-sm font-normal text-bark/70">Última confirmação: ${lastConfirmationDate}</span>` : ''}
-              </span>
-              </div>` : ''}
-
             <div data-dog-explorer-card="${loc.id}">${dogExplorerPreview}</div>
 
           </div>
           </a>
+          <div class="px-4 pb-1">
+            <button type="button" onclick="openPlaceConfirmation(${loc.id}, '${safeNavigationContextId}')" class="card-confirm-button" aria-label="Confirmar as condições: ${escapeHtml(loc.name)}">
+              <i data-lucide="circle-check" class="h-4 w-4 shrink-0" aria-hidden="true"></i><span>Já lá foste? Confirma</span>
+            </button>
+          </div>
         </article>`;
     }
 
@@ -4970,7 +4632,7 @@
       const resultsRegion = document.getElementById('results-region');
       const resultsCount = document.getElementById('results-count');
 
-      if (targetId === 'cards-list') {
+      if (targetId === 'cards-list' && placesLoaded) {
         if (noResults) {
           noResults.classList.toggle('hidden', locs.length > 0);
           const isFiltered = getActiveFilterCount() > 0;
@@ -5002,9 +4664,42 @@
       lucide.createIcons();
     }
 
+    const homeTabletLayout = window.matchMedia('(min-width: 640px)');
+    const homeDesktopLayout = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+    let renderedHomeColumns = 0;
+
+    function getHomeCardLayout() {
+      if (homeDesktopLayout.matches) return { columns: 3, limit: 6 };
+      if (homeTabletLayout.matches) return { columns: 2, limit: 4 };
+      return { columns: 1, limit: 3 };
+    }
+
+    function renderHomePlaceCards() {
+      if (!placesLoaded) return;
+      const { columns, limit } = getHomeCardLayout();
+      renderedHomeColumns = columns;
+      for (const id of ['cards-recent', 'cards-top']) {
+        const grid = document.getElementById(id);
+        if (grid) grid.dataset.columns = columns;
+      }
+      renderCards('cards-recent', getRecentLocations(limit));
+      if (confirmationSummaryStatus === 'ready') renderCards('cards-top', getTopConfirmedLocations(limit));
+    }
+
+    function updateHomeCardLayout() {
+      const home = document.getElementById('view-home');
+      if (home && !home.classList.contains('hidden') && renderedHomeColumns !== getHomeCardLayout().columns) {
+        renderHomePlaceCards();
+      }
+    }
+
+    for (const query of [homeTabletLayout, homeDesktopLayout]) {
+      if (query.addEventListener) query.addEventListener('change', updateHomeCardLayout);
+      else if (query.addListener) query.addListener(updateHomeCardLayout);
+    }
+
     function renderHomeSections() {
-      renderCards('cards-recent', getRecentLocations(3));
-      renderCards('cards-top', getTopConfirmedLocations(3));
+      renderHomePlaceCards();
       initializeCuratorFeed();
       renderHomeDogExplorers();
       updateCommunityStats();
@@ -5016,13 +4711,13 @@
 
     function updateCommunityStats() {
       const el = document.getElementById('hero-community-count');
-      if (!el) return;
+      if (!el || confirmationSummaryStatus !== 'ready') return;
       const total = getTotalCommunityResponses();
 
       if (total > 0) {
         el.textContent = `🐾 ${total} ${total === 1 ? 'confirmação' : 'confirmações'} da comunidade`;
       } else {
-        el.textContent = '🐾 A comunidade já começou a confirmar locais';
+        el.textContent = '🐾 Ajuda a comunidade a confirmar locais';
       }
     }
 
@@ -5110,6 +4805,11 @@
       `).join('');
 
       box.classList.remove('hidden');
+    }
+
+    function openPlaceConfirmation(id, contextId = '') {
+      if (!locations.some(loc => loc.id === id)) return;
+      showDetail(id, { navigationIds: detailNavigationContexts[contextId] || getDefaultDetailNavigationIds(), focusConfirmation: true });
     }
 
     function handleSearchInput() {
@@ -5324,8 +5024,6 @@
       currentDetailPlaceId = Number(loc.id);
 
       const votes = getStoredPlaceVotes(loc.id);
-      const confirmationCount = getConfirmationCount(loc.id);
-      const trustLevel = getTrustLevel(loc.id);
       const lastUpdate = formatConfirmationDate(votes.lastUpdated);
       const establishmentDate = formatConfirmationDate(loc.establishment_confirmed_at);
       const grad = `linear-gradient(135deg, ${loc.colors[0]}55, ${loc.colors[1]}33)`;
@@ -5433,9 +5131,7 @@
                 </div>
               </div>` : ''}
 
-            ${renderDogExplorersPreview(loc)}
-
-            <div id="confirmation-panel-${loc.id}" class="overflow-hidden rounded-2xl border border-sand bg-cream shadow-sm">
+            <div id="confirmation-panel-${loc.id}" tabindex="-1" aria-labelledby="confirmation-heading-${loc.id}" role="region" class="scroll-mt-24 overflow-hidden rounded-2xl border border-sand bg-cream shadow-sm">
               <div class="bg-sand/55 px-4 py-4 sm:px-5">
                 <div class="flex items-start justify-between gap-3">
                   <div class="flex items-start gap-3">
@@ -5445,7 +5141,7 @@
                     <div>
                       <p class="text-xs font-bold uppercase tracking-wider text-bark/45">Estado da informação</p>
                       <p class="mt-1 font-display text-lg font-bold text-bark">
-                        ${loc.establishment_confirmed ? 'Confirmada pelo estabelecimento' : votes.yes > 0 ? 'Confirmada pela comunidade' : 'A aguardar confirmação'}
+                        ${loc.establishment_confirmed ? 'Confirmada pelo estabelecimento' : votes.yes > 0 ? 'Confirmada pela comunidade' : confirmationSummaryStatus === 'ready' ? noCommunityConfirmationsLabel() : 'Confirmações da comunidade'}
                       </p>
                     </div>
                   </div>
@@ -5459,19 +5155,19 @@
                     <i data-lucide="users" class="mt-0.5 h-4 w-4 shrink-0 text-sage"></i>
                     <span>${votes.yes > 0
                       ? '<strong class="text-bark">' + votes.yes + ' ' + (votes.yes === 1 ? 'pessoa confirmou' : 'pessoas confirmaram') + '</strong> que a informação continua correta' + (lastUpdate ? '<br><span class="text-sm text-bark/70">Última confirmação: ' + lastUpdate + '</span>' : '')
-                      : 'Ainda ninguém confirmou esta informação pela comunidade.'}</span>
+                      : confirmationSummaryStatus === 'ready' ? 'Ainda ninguém confirmou esta informação pela comunidade.' : 'Confirmações da comunidade indisponíveis de momento.'}</span>
                   </p>
                 </div>
               </div>
 
               <div class="space-y-3 bg-white px-4 py-4 sm:px-5">
                 <div>
-                  <p class="font-display text-lg font-bold text-bark">Já visitaste este local com o teu cão?</p>
-                  <p class="mt-1 text-sm text-bark/60">Ajuda-nos a manter a informação útil e atualizada.</p>
+                  <h3 id="confirmation-heading-${loc.id}" class="font-display text-lg font-bold text-bark">Já lá foste com o teu cão?</h3>
+                  <p class="mt-1 text-sm text-bark/75">A tua visita ajuda o próximo dono a saber com o que contar.</p>
                 </div>
                 <div class="grid gap-2 sm:grid-cols-2">
                   <button type="button" onclick="confirmPlace(${loc.id}, 'yes')" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-sage px-4 py-3 text-sm font-semibold text-cream shadow-sm transition hover:bg-moss active:scale-95">
-                    <i data-lucide="check" class="h-4 w-4"></i> Sim, continua correta
+                    <i data-lucide="check" class="h-4 w-4"></i> Confirmar as condições
                   </button>
                   <button type="button" onclick="openChangeReportModal(${loc.id})" class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-sage bg-white px-4 py-3 text-sm font-semibold text-sage transition hover:bg-sand active:scale-95">
                     <i data-lucide="pencil-line" class="h-4 w-4"></i> Indicar uma alteração
@@ -5479,6 +5175,8 @@
                 </div>
               </div>
             </div>
+
+            ${renderDogExplorersPreview(loc)}
 
             ${whatsappUrl ? `
               <a href="${escapeHtml(whatsappUrl)}" target="_blank" rel="noopener noreferrer" onclick="trackWhatsAppClick(${loc.id})" class="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-5 py-4 text-lg font-semibold text-white shadow-md transition hover:bg-[#1fb85a] active:scale-95">
@@ -5511,6 +5209,54 @@
       hideSuggestions();
       showView('detail');
       lucide.createIcons();
+      if (options.focusConfirmation) {
+        const panel = document.getElementById('confirmation-panel-' + id);
+        panel?.focus({ preventScroll: true });
+        panel?.scrollIntoView({ block: 'start' });
+      }
+    }
+
+    let contributionContactsEnabled = false;
+    let contributionContactsRequest = null;
+
+    function enableContributionContactFields() {
+      if (!contributionContactsRequest) {
+        contributionContactsRequest = supabaseClient.rpc('contribution_contacts_enabled')
+          .then(({ data, error }) => {
+            if (error || data !== true) return;
+            contributionContactsEnabled = true;
+            document.querySelectorAll('[data-contribution-contact]').forEach((section) => {
+              section.querySelector('fieldset').disabled = false;
+              section.querySelector('[data-contact-unavailable]').classList.add('hidden');
+            });
+          }).catch(() => {});
+      }
+    }
+
+    function getContributionContact(prefix) {
+      if (!contributionContactsEnabled) return {};
+      const email = document.getElementById(prefix + '-contact-email').value.trim();
+      const input = document.getElementById(prefix + '-contact-whatsapp');
+      let whatsapp = input.value.trim().replace(/[ ().-]/g, '').replace(/^00/, '+');
+      if (/^[0-9]{9}$/.test(whatsapp)) whatsapp = '+351' + whatsapp;
+      if (whatsapp && !/^\+[1-9][0-9]{7,14}$/.test(whatsapp)) {
+        input.setCustomValidity('Indica um número de WhatsApp válido, com indicativo se for estrangeiro.');
+        input.reportValidity();
+        input.setCustomValidity('');
+        return null;
+      }
+      return email || whatsapp ? { contact_email: email || null, contact_whatsapp: whatsapp || null } : {};
+    }
+
+    function resetContributionContact(form) {
+      const section = form?.querySelector('[data-contribution-contact]');
+      if (section) section.open = false;
+    }
+
+    function trackContributionEvent(event) {
+      if (location.hostname === 'levocao.pt' && typeof gtag === 'function') {
+        try { gtag('event', event); } catch (_) {}
+      }
     }
 
     function openChangeReportModal(id) {
@@ -5519,7 +5265,10 @@
 
       currentChangeReportPlaceId = id;
       document.getElementById('change-report-place-name').textContent = loc.name;
-      document.getElementById('change-report-details').value = '';
+      const form = document.getElementById('change-report-form');
+      form.reset();
+      resetContributionContact(form);
+      enableContributionContactFields();
       document.getElementById('change-report-error').classList.add('hidden');
       document.getElementById('change-report-modal').classList.remove('hidden');
       lucide.createIcons();
@@ -5535,13 +5284,17 @@
       const placeId = currentChangeReportPlaceId;
       const details = document.getElementById('change-report-details').value.trim();
       const errorEl = document.getElementById('change-report-error');
-      const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+      const form = event.currentTarget;
+      const submitButton = form.querySelector('button[type="submit"]');
 
       if (!placeId || details.length < 5) {
         errorEl.textContent = 'Explica brevemente o que mudou.';
         errorEl.classList.remove('hidden');
         return;
       }
+
+      const contact = getContributionContact('cr');
+      if (contact === null) return;
 
       try {
         submitButton.disabled = true;
@@ -5552,7 +5305,8 @@
           .insert([{
             place_id: placeId,
             visitor_id: getVisitorId(),
-            details
+            details,
+            ...contact
           }]);
 
         if (error) {
@@ -5562,11 +5316,14 @@
           throw error;
         }
 
+        form.reset();
+        resetContributionContact(form);
         closeChangeReportModal();
         alert('Obrigado! A alteração ficou a aguardar verificação. 🐾');
       } catch (error) {
-        console.error('Erro ao indicar alteração:', error);
-        errorEl.textContent = error?.message || 'Não foi possível enviar a alteração.';
+        console.error('Erro ao indicar alteração:', error?.code || 'submission_failed');
+        errorEl.textContent = error?.message === 'Já nos enviaste uma alteração para este local. Está a aguardar verificação.'
+          ? error.message : 'Não foi possível enviar a alteração. Confirma os dados e tenta novamente.';
         errorEl.classList.remove('hidden');
       } finally {
         submitButton.disabled = false;
@@ -5789,7 +5546,9 @@
       }
 
       hideGooglePlaceSuggestions();
-      setSuggestPlaceHelp('Local encontrado. Nome, morada e coordenadas foram preenchidos automaticamente.');
+      setSuggestPlaceHelp(formattedAddress
+        ? 'Morada encontrada: ' + formattedAddress
+        : 'Local encontrado. Nome e coordenadas preenchidos automaticamente.');
     }
 
     async function fetchGooglePlaceSuggestions(inputValue) {
@@ -5942,11 +5701,20 @@
 
     window.setupGooglePlacesAutocomplete = setupGooglePlacesAutocomplete;
 
-    async function checkDuplicateSuggestion(name, city, type, googlePlaceId = null) {
+    function suggestionAddressKey(address, city) {
+      return (String(address || '').replace(/[\s,.;]+/g, ' ').trim() || city.trim()).toLowerCase();
+    }
+
+    function escapeExactIlike(value) {
+      return value.replace(/[\\%_]/g, '\\$&');
+    }
+
+    async function checkDuplicateSuggestion(name, city, type, address, googlePlaceId = null) {
       const cleanName = name.trim();
       const cleanCity = city.trim();
       const cleanGooglePlaceId = String(googlePlaceId || '').trim();
       const typeAliases = getTypeAliases(type);
+      const addressKey = suggestionAddressKey(address, cleanCity);
 
       if (cleanGooglePlaceId) {
         const [placesByGoogleResult, suggestionsByGoogleResult] = await Promise.all([
@@ -5984,28 +5752,27 @@
       const [placesResult, suggestionsResult] = await Promise.all([
         supabaseClient
           .from('places')
-          .select('id,type')
+          .select('id,address,city')
           .in('type', typeAliases)
           .eq('is_active', true)
-          .ilike('name', cleanName)
-          .ilike('city', cleanCity)
-          .limit(1),
+          .ilike('name', escapeExactIlike(cleanName))
+          .ilike('city', escapeExactIlike(cleanCity)),
 
         supabaseClient
           .from('suggestions')
-          .select('id,type')
+          .select('id,address,city')
           .in('type', typeAliases)
           .eq('status', 'pending')
-          .ilike('name', cleanName)
-          .ilike('city', cleanCity)
-          .limit(1)
+          .ilike('name', escapeExactIlike(cleanName))
+          .ilike('city', escapeExactIlike(cleanCity))
       ]);
 
       if (placesResult.error) throw placesResult.error;
       if (suggestionsResult.error) throw suggestionsResult.error;
 
-      const existsInPlaces = Array.isArray(placesResult.data) && placesResult.data.length > 0;
-      const existsInSuggestions = Array.isArray(suggestionsResult.data) && suggestionsResult.data.length > 0;
+      const atSameAddress = (row) => suggestionAddressKey(row.address, row.city || cleanCity) === addressKey;
+      const existsInPlaces = (placesResult.data || []).some(atSameAddress);
+      const existsInSuggestions = (suggestionsResult.data || []).some(atSameAddress);
 
       return {
         exists: existsInPlaces || existsInSuggestions,
@@ -6031,7 +5798,7 @@
       const google_place_id = document.getElementById('sg-google-place-id')?.value?.trim() || null;
       const latitude = latitudeRaw ? Number(latitudeRaw) : null;
       const longitude = longitudeRaw ? Number(longitudeRaw) : null;
-      const features = Array.from(document.querySelectorAll('#sg-features input:checked')).map((input) => input.value);
+      const features = Array.from(document.querySelectorAll('#suggest-form input[name="sg-feature"]:checked')).map((input) => input.value);
       // Validate the browser's actual session, rather than relying on stale UI state.
       const { data: authData, error: authError } = await supabaseClient.auth.getUser();
       const authenticatedUser = authError ? null : authData?.user || null;
@@ -6049,15 +5816,6 @@
         alert('Não foi possível identificar o cão associado. Escolhe um Explorador antes de enviar.');
         return false;
       }
-      if (!activeDog) {
-        const proceed = confirm(
-          'Esta sugestão será enviada SEM Cão Explorador e não dará 5 pontos. ' +
-          'Para ganhar pontos, entra como Explorador e escolhe um cão antes de enviar. ' +
-          'Queres continuar sem pontos?'
-        );
-        if (!proceed) return false;
-      }
-
       const emojiMap = {
         'Comer & Beber': '🍽️',
         Praia: '🏖️',
@@ -6069,7 +5827,7 @@
         'Experiências': '🎯'
       };
 
-      const duplicateCheck = await checkDuplicateSuggestion(name, city, type, google_place_id);
+      const duplicateCheck = await checkDuplicateSuggestion(name, city, type, address, google_place_id);
 
       if (duplicateCheck.exists) {
         if (duplicateCheck.existsByGooglePlaceId) {
@@ -6108,7 +5866,9 @@
         dog_explorer_id: activeDog?.id || null
       };
 
-      const { error } = await supabaseClient.from('suggestions').insert([payload]);
+      const contact = getContributionContact('sg');
+      if (contact === null) return;
+      const { error } = await supabaseClient.from('suggestions').insert([{ ...payload, ...contact }]);
       if (error) {
         if (error.code === '23505') {
           alert('Este local já existe ou já foi sugerido.');
@@ -6124,6 +5884,8 @@
       const success = document.getElementById('suggest-success');
       if (form) {
         form.reset();
+        resetContributionContact(form);
+        document.getElementById('sg-more-details').open = false;
         clearGooglePlaceHiddenFields();
         setSuggestPlaceHelp('');
         const dogPhotoPreview = document.getElementById('sg-dog-photo-preview');
@@ -6167,6 +5929,30 @@
       loadAdminPlaces();
     }
 
+    async function loadAdminContributionContacts(key, rows, strict = false) {
+      const byId = new Map();
+      if (!currentUserIsAdmin || !rows.length) return byId;
+      try {
+        const { data, error } = await supabaseClient.from('contribution_contacts')
+          .select(key + ', email, whatsapp').in(key, rows.map(row => row.id));
+        if (error && strict) throw error;
+        if (!error) for (const contact of data || []) byId.set(String(contact[key]), contact);
+      } catch (error) {
+        if (strict) throw error;
+        // Moderation remains usable when the optional contact feature is not installed.
+      }
+      return byId;
+    }
+
+    function renderAdminContributionContact(contact) {
+      if (!contact) return '';
+      return `<div class="my-3 rounded-xl border border-sand bg-white p-3 text-sm break-words">
+        <p class="font-semibold">Contacto privado</p>
+        ${contact.email ? '<p>Email: ' + escapeHtml(contact.email) + '</p>' : ''}
+        ${contact.whatsapp ? '<p>WhatsApp: ' + escapeHtml(contact.whatsapp) + '</p>' : ''}
+      </div>`;
+    }
+
     async function loadAdminSuggestions() {
       if (!currentUserIsAdmin) return;
 
@@ -6199,35 +5985,38 @@
 
         empty.classList.add('hidden');
 
+        const contacts = await loadAdminContributionContacts('suggestion_id', rows);
+        if (!currentUserIsAdmin) return;
         container.innerHTML = rows.map((item) => {
           const dogMeta = getDogStatusMeta(item.dog_status || 'yes');
           return `
             <article class="border border-sand rounded-2xl p-4 bg-sand/30">
               <div class="flex items-start justify-between gap-3 mb-3">
                 <div>
-                  <h4 class="font-display text-lg font-bold">${item.name}</h4>
-                  <p class="text-sm text-bark/55 mt-1">${item.city} · ${mapDisplayType(item.type)}</p>
+                  <h4 class="font-display text-lg font-bold">${escapeHtml(item.name)}</h4>
+                  <p class="text-sm text-bark/55 mt-1">${escapeHtml(item.city)} · ${escapeHtml(mapDisplayType(item.type))}</p>
                 </div>
                 <span class="text-xs bg-sand text-bark/70 font-medium px-2.5 py-1 rounded-full">Pendente</span>
               </div>
               <div class="space-y-2 text-sm text-bark/70 mb-4">
                 <p><strong>Estado:</strong> ${dogMeta.text}</p>
                 <p class="font-semibold ${item.owner_id && item.dog_explorer_id ? 'text-sage' : 'text-amber-800'}"><strong>Pontos Explorador:</strong> ${item.owner_id && item.dog_explorer_id ? '+5 pontos após aprovação' : 'Sem cão associado — não atribui pontos'}</p>
-                <p><strong>Distrito:</strong> ${item.district || '—'}</p>
-                <p><strong>Concelho:</strong> ${item.municipality || '—'}</p>
-                <p><strong>Localidade:</strong> ${item.locality || '—'}</p>
-                <p><strong>Morada:</strong> ${item.address || '—'}</p>
-                <p><strong>Notas:</strong> ${item.notes || '—'}</p>
-                <p><strong>Website:</strong> ${item.website || '—'}</p>
+                <p><strong>Distrito:</strong> ${escapeHtml(item.district || '—')}</p>
+                <p><strong>Concelho:</strong> ${escapeHtml(item.municipality || '—')}</p>
+                <p><strong>Localidade:</strong> ${escapeHtml(item.locality || '—')}</p>
+                <p><strong>Morada:</strong> ${escapeHtml(item.address || '—')}</p>
+                <p><strong>Notas:</strong> ${escapeHtml(item.notes || '—')}</p>
+                <p><strong>Website:</strong> ${escapeHtml(item.website || '—')}</p>
                 <p><strong>Google Place ID:</strong> ${item.google_place_id ? 'Sim' : '—'}</p>
-                ${Array.isArray(item.features) && item.features.length ? `<div class="flex flex-wrap gap-2 pt-1">${item.features.map((feature) => `<span class="text-xs bg-white text-sage font-medium px-2.5 py-1 rounded-full border border-sand">${feature}</span>`).join('')}</div>` : ''}
+                ${Array.isArray(item.features) && item.features.length ? `<div class="flex flex-wrap gap-2 pt-1">${item.features.map((feature) => `<span class="text-xs bg-white text-sage font-medium px-2.5 py-1 rounded-full border border-sand">${escapeHtml(feature)}</span>`).join('')}</div>` : ''}
               </div>
+              ${renderAdminContributionContact(contacts.get(String(item.id)))}
               <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="openApproveSuggestionModal(${item.id})" class="inline-flex items-center gap-2 bg-sage text-cream font-semibold px-4 py-2 rounded-full shadow-sm hover:bg-moss transition">
+                <button type="button" onclick="openApproveSuggestionModal(${Number(item.id)})" class="inline-flex items-center gap-2 bg-sage text-cream font-semibold px-4 py-2 rounded-full shadow-sm hover:bg-moss transition">
                   <i data-lucide="check" class="w-4 h-4"></i>
                   Rever e aprovar
                 </button>
-                <button type="button" onclick="rejectSuggestion(${item.id})" class="inline-flex items-center gap-2 bg-white text-bark font-semibold px-4 py-2 rounded-full border border-sand shadow-sm hover:bg-sand transition">
+                <button type="button" onclick="rejectSuggestion(${Number(item.id)})" class="inline-flex items-center gap-2 bg-white text-bark font-semibold px-4 py-2 rounded-full border border-sand shadow-sm hover:bg-sand transition">
                   <i data-lucide="x" class="w-4 h-4"></i>
                   Rejeitar
                 </button>
@@ -6360,6 +6149,8 @@ function toggleAdminPlaceDetails(id) {
     }
 
     empty.classList.add('hidden');
+    const contacts = await loadAdminContributionContacts('change_report_id', rows);
+    if (!currentUserIsAdmin) return;
     container.innerHTML = rows.map((report) => {
       const place = report.places || {};
       return `
@@ -6372,6 +6163,7 @@ function toggleAdminPlaceDetails(id) {
             <button type="button" onclick="openEditPlaceModal(${Number(report.place_id)})" class="text-xs font-semibold text-sage hover:underline">Abrir local</button>
           </div>
           <p class="mt-3 text-sm leading-relaxed text-bark/75">${escapeHtml(report.details)}</p>
+          ${renderAdminContributionContact(contacts.get(String(report.id)))}
           <div class="mt-4 flex flex-wrap gap-2">
             <button type="button" onclick="reviewChangeReport(${Number(report.id)}, 'resolved')" class="rounded-full bg-sage px-4 py-2 text-sm font-semibold text-cream hover:bg-moss">Marcar como resolvida</button>
             <button type="button" onclick="reviewChangeReport(${Number(report.id)}, 'dismissed')" class="rounded-full border border-sand bg-white px-4 py-2 text-sm font-semibold text-bark/65 hover:bg-sand">Ignorar</button>
@@ -6572,6 +6364,16 @@ async function loadWhatsAppAdminStats() {
   }
 }
 
+    async function archiveApprovedSuggestion(id, placeId) {
+      const result = await supabaseClient.from('suggestions')
+        .update({ status: 'approved', approved_place_id: placeId }).eq('id', id);
+      if (result.error?.code === 'PGRST204' && result.error.message?.includes('approved_place_id')) {
+        // The preview may point to a database that has not enabled contacts yet.
+        return supabaseClient.from('suggestions').update({ status: 'approved' }).eq('id', id);
+      }
+      return result;
+    }
+
     async function approveSuggestion(id) {
       if (!currentUserIsAdmin) return;
 
@@ -6639,7 +6441,7 @@ async function loadWhatsAppAdminStats() {
         }
 
         // Archive approved suggestions instead of deleting ownership evidence.
-        const { error: archiveError } = await supabaseClient.from('suggestions').update({ status: 'approved' }).eq('id', id);
+        const { error: archiveError } = await archiveApprovedSuggestion(id, insertedPlace.id);
         if (archiveError) throw archiveError;
 
         await loadPlacesFromSupabase();
@@ -6689,9 +6491,61 @@ async function loadWhatsAppAdminStats() {
       }
     }
 
-    function fillEditModalFromItem(item, source = 'place') {
+    function prepareEditContributionHistory(placeId) {
+      const box = document.getElementById('edit-contribution-history');
+      const list = document.getElementById('edit-contribution-history-content');
+      if (!box || !list) return;
+      const key = placeId == null ? '' : String(placeId);
+      box.dataset.placeId = key;
+      box.open = false;
+      list.textContent = '';
+      box.classList.toggle('hidden', !key);
+      box.ontoggle = async () => {
+        if (!box.open || !key || box.dataset.placeId !== key || !currentUserIsAdmin) return;
+        const request = {};
+        box.contributionHistoryRequest = request;
+        const isCurrent = () => box.open && box.dataset.placeId === key &&
+          box.contributionHistoryRequest === request && currentUserIsAdmin;
+        list.textContent = 'A carregar…';
+        try {
+          const [suggestions, reports] = await Promise.all([
+            supabaseClient.from('suggestions').select('id, created_at')
+              .eq('approved_place_id', placeId).eq('status', 'approved').order('created_at', { ascending: false }),
+            supabaseClient.from('place_change_reports').select('id, status, created_at')
+              .eq('place_id', placeId).order('created_at', { ascending: false })
+          ]);
+          if (!isCurrent()) return;
+          if (suggestions.error?.code === '42703' || suggestions.error?.code === 'PGRST204') {
+            list.textContent = 'Os contactos ainda não estão ativos nesta versão.';
+            return;
+          }
+          if (suggestions.error || reports.error) throw suggestions.error || reports.error;
+          const [suggestionContacts, reportContacts] = await Promise.all([
+            loadAdminContributionContacts('suggestion_id', suggestions.data || [], true),
+            loadAdminContributionContacts('change_report_id', reports.data || [], true)
+          ]);
+          if (!isCurrent()) return;
+          const items = [
+            ...(suggestions.data || []).map(row => ({ row, contact: suggestionContacts.get(String(row.id)), label: 'Sugestão original' })),
+            ...(reports.data || []).map(row => ({ row, contact: reportContacts.get(String(row.id)), label:
+              row.status === 'resolved' ? 'Alteração resolvida' : row.status === 'dismissed' ? 'Alteração ignorada' : 'Alteração em revisão' }))
+          ].filter(item => item.contact).sort((a, b) => Date.parse(b.row.created_at) - Date.parse(a.row.created_at));
+          list.innerHTML = items.length ? items.map(({ row, contact, label }) => `
+            <div class="mt-3 border-t border-sand pt-2">
+              <p class="text-sm font-semibold">${escapeHtml(label)} · ${escapeHtml(formatExactDate(row.created_at) || 'Data não disponível')}</p>
+              ${renderAdminContributionContact(contact)}
+            </div>`).join('') : '<p>Sem contactos associados a este local.</p>';
+        } catch (_) {
+          if (isCurrent()) list.textContent = 'Não foi possível carregar os contactos.';
+        }
+      };
+    }
+
+    async function fillEditModalFromItem(item, source = 'place') {
+      if (!await ensureAdminUI()) return;
       document.getElementById('edit-place-id').value = item.id;
       document.getElementById('edit-source').value = source;
+      prepareEditContributionHistory(source === 'place' ? item.id : null);
 
       document.getElementById('edit-name').value = item.name || '';
       document.getElementById('edit-district').value = item.district || '';
@@ -6946,7 +6800,8 @@ async function loadWhatsAppAdminStats() {
     }
 
     function closeEditPlaceModal() {
-      document.getElementById('edit-place-modal').classList.add('hidden');
+      prepareEditContributionHistory(null);
+      document.getElementById('edit-place-modal')?.classList.add('hidden');
     }
 
     function openEditAddressInMaps() {
@@ -7196,10 +7051,7 @@ async function loadWhatsAppAdminStats() {
           }
 
           // Keep the approved suggestion and its explorer attribution for audit.
-          const { error: archiveError } = await supabaseClient
-            .from('suggestions')
-            .update({ status: 'approved' })
-            .eq('id', id);
+          const { error: archiveError } = await archiveApprovedSuggestion(id, insertedPlace.id);
 
           if (archiveError) throw archiveError;
         } else {
@@ -7269,6 +7121,7 @@ async function loadWhatsAppAdminStats() {
     }
 
     function updateAuthUI() {
+      if (!currentUserIsAdmin) clearAdminUI();
       const loginBtn = document.getElementById('nav-login-btn');
       const logoutBtn = document.getElementById('nav-logout-btn');
       const adminBtn = document.getElementById('nav-admin-btn');
@@ -7299,7 +7152,7 @@ async function loadWhatsAppAdminStats() {
           detailEditBtn.classList.remove('inline-flex');
         }
 
-        if (!document.getElementById('view-admin').classList.contains('hidden')) {
+        if (document.getElementById('view-admin')?.classList.contains('hidden') === false) {
           showView('home');
         }
       }
@@ -7432,6 +7285,56 @@ async function loadWhatsAppAdminStats() {
       closeExplorerAccount();
       updateAuthUI();
       showView('home');
+    }
+
+    let pendingAdminUI = null;
+
+    function clearAdminUI() {
+      const wasOpen = document.getElementById('view-admin')?.classList.contains('hidden') === false;
+      document.getElementById('admin-view-slot').replaceChildren();
+      document.getElementById('admin-editor-slot').replaceChildren();
+      if (wasOpen) showView('home');
+    }
+
+    async function ensureAdminUI() {
+      if (!currentUserIsAdmin || !currentUser) return false;
+      if (document.getElementById('view-admin')) return true;
+      const userId = currentUser.id;
+      if (pendingAdminUI?.userId === userId) return pendingAdminUI.promise;
+
+      const load = (async () => {
+        try {
+          const { data, error } = await supabaseClient.auth.getSession();
+          const session = data?.session;
+          if (error || !session?.access_token || session.user?.id !== userId) throw new Error('Sessão indisponível');
+          const response = await fetch('/api/admin-ui', {
+            headers: { Authorization: 'Bearer ' + session.access_token },
+            cache: 'no-store'
+          });
+          if (!response.ok) throw new Error('Admin indisponível: ' + response.status);
+          const ui = await response.json();
+          if (!currentUserIsAdmin || currentUser?.id !== userId) return false;
+          document.getElementById('admin-view-slot').innerHTML = ui.panel;
+          document.getElementById('admin-editor-slot').innerHTML = ui.editor;
+          buildFeaturesCheckboxes('edit-features', 'edit-feature');
+          initEditLodgingPolicy();
+          document.getElementById('edit-place-form').addEventListener('submit', saveEditPlace);
+          return true;
+        } catch (error) {
+          if (currentUserIsAdmin && currentUser?.id === userId) {
+            clearAdminUI();
+            console.error('Erro ao carregar a administração:', error);
+            alert('Não foi possível abrir o painel Admin. Tenta novamente.');
+          }
+          return false;
+        }
+      })();
+      pendingAdminUI = { userId, promise: load };
+      try {
+        return await load;
+      } finally {
+        if (pendingAdminUI?.promise === load) pendingAdminUI = null;
+      }
     }
 
     function goToAdmin() {
@@ -7645,6 +7548,7 @@ async function loadWhatsAppAdminStats() {
       if (!signedOut || !signedIn || !select) return;
 
       const hasDogs = !!currentUser && !currentUserIsAdmin && currentDogExplorers.length > 0;
+      document.getElementById('suggest-explorer-box')?.classList.toggle('hidden', !hasDogs);
       signedOut.classList.toggle('hidden', !!hasDogs);
       signedIn.classList.toggle('hidden', !hasDogs);
       if (currentUserIsAdmin) {
@@ -7806,7 +7710,19 @@ function resetHomeState() {
   updateNearMeUI();
 }
 
-function showView(view) {
+async function showView(view) {
+  if (view === 'admin') {
+    if (!currentUserIsAdmin) {
+      openLoginModal('admin');
+      return;
+    }
+    const previousView = getVisibleViewName();
+    if (!await ensureAdminUI() || !currentUserIsAdmin || getVisibleViewName() !== previousView) return;
+  }
+  if (view === 'suggest' && getVisibleViewName() !== 'suggest') {
+    enableContributionContactFields();
+    trackContributionEvent('place_suggestion_form_open');
+  }
   if (view === 'suggest' || view === 'admin') {
     hideCommunityPrompt();
   }
@@ -7849,15 +7765,6 @@ function showView(view) {
   }
 
   if (view === 'admin') {
-    if (!currentUserIsAdmin) {
-      alert('Precisas de entrar para aceder ao admin.');
-      openLoginModal('admin');
-      document.getElementById('view-admin').classList.add('hidden');
-      document.getElementById('view-home').classList.remove('hidden');
-      updateResultsBarVisibility('home');
-      return;
-    }
-
     updateAdminCounts();
     setAdminTab(adminActiveTab);
     loadAdminSuggestions();
@@ -7949,9 +7856,12 @@ function showView(view) {
         }, { passive: true });
       }
 
-      buildFeaturesCheckboxes('sg-features', 'sg-feature');
-      buildFeaturesCheckboxes('edit-features', 'edit-feature');
-      initEditLodgingPolicy();
+      const accessGroup = FEATURE_GROUPS.find(group => group.title === 'Entrada e zonas permitidas');
+      buildFeaturesCheckboxes('sg-features', 'sg-feature', accessGroup ? [{ ...accessGroup, title: '' }] : []);
+      buildFeaturesCheckboxes('sg-extra-features', 'sg-feature', FEATURE_GROUPS.filter(group => group !== accessGroup));
+      document.getElementById('sg-more-details')?.addEventListener('invalid', (event) => {
+        event.currentTarget.open = true;
+      }, true);
 
       getVisitorId();
       setMacImage();
@@ -7965,6 +7875,7 @@ function showView(view) {
         return;
       }
 
+      const catalogueRequest = loadPlacesFromSupabase();
       await restoreSession();
 
       supabaseClient.auth.onAuthStateChange((event, session) => {
@@ -7993,6 +7904,7 @@ function showView(view) {
           try {
             const submitted = await submitSuggestion();
             if (!submitted) return;
+            trackContributionEvent('place_suggestion_submit_success');
             rememberCommunityPromptContribution();
             let sourceVariant = null;
             try {
@@ -8005,6 +7917,8 @@ function showView(view) {
               trackCommunityPromptEvent('submission', sourceVariant);
             }
             suggestForm.reset();
+            resetContributionContact(suggestForm);
+            document.getElementById('sg-more-details').open = false;
             clearGooglePlaceHiddenFields();
             setSuggestPlaceHelp('');
             const dogPhotoPreview = document.getElementById('sg-dog-photo-preview');
@@ -8025,26 +7939,29 @@ function showView(view) {
               message.className = 'mt-3 text-sm font-semibold text-sage';
               message.textContent = submitted.explorerName
                 ? 'Sugestão associada a ' + submitted.explorerName + '. Receberá 5 pontos após aprovação.'
-                : 'Sugestão enviada sem Explorador associado. Não serão atribuídos pontos.';
-              success.appendChild(message);
+                : '';
+              if (submitted.explorerName) {
+                success.appendChild(message);
+              } else if (!currentUserIsAdmin) {
+                const invite = document.createElement('button');
+                invite.id = message.id;
+                invite.type = 'button';
+                invite.className = 'mt-3 text-sm font-semibold text-sage underline';
+                invite.textContent = 'Torna o teu cão Explorador para futuras descobertas';
+                invite.onclick = () => currentUser ? openExplorerAccount() : openLoginModal('explorer');
+                success.appendChild(invite);
+              }
             }
             lucide.createIcons();
           } catch (error) {
-            console.error('Erro ao enviar sugestão:', error);
+            console.error('Erro ao enviar sugestão:', error?.code || 'submission_failed');
             alert('Não foi possível enviar a sugestão. Confirma a ligação ao Supabase.');
           }
         });
       }
 
-      const editPlaceForm = document.getElementById('edit-place-form');
-      if (editPlaceForm) {
-        editPlaceForm.addEventListener('submit', saveEditPlace);
-      }
-
-      await Promise.all([
-        loadPlacesFromSupabase(),
-        loadPublicDogExplorers()
-      ]);
+      void loadPublicDogExplorers().catch(console.warn);
+      await catalogueRequest;
       if (isSuggestPath()) {
         showView('suggest');
       } else if (!openLocalFromUrlParam()) {

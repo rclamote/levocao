@@ -2,6 +2,12 @@
 (() => {
   'use strict';
   const translations = {
+  "Já lá foste com o teu cão?": "Have you been there with your dog?",
+  "Confirmar um local": "Confirm a place",
+  "A tua visita ajuda o próximo dono a saber com o que contar.": "Your visit helps the next dog owner know what to expect.",
+  "Já lá foste? Confirma": "Been there? Confirm",
+  "Confirmar as condições": "Confirm the conditions",
+  "Por confirmar": "Not yet confirmed",
   "Entrar": "Log in",
   "Adicionar local": "Add a place",
   "Sugerir local": "Suggest a place",
@@ -122,6 +128,9 @@
   "A aguardar confirmação": "Awaiting confirmation",
   "Informação confirmada pelo estabelecimento": "Information confirmed by the business",
   "Última confirmação:": "Last confirmed:",
+  "Confirmações da comunidade": "Community confirmations",
+  "Confirmações da comunidade indisponíveis de momento.": "Community confirmations are temporarily unavailable.",
+  "🐾 Ajuda a comunidade a confirmar locais": "🐾 Help the community confirm places",
   "Ainda ninguém confirmou esta informação pela comunidade.": "No one in the community has confirmed this information yet.",
   "Já visitaste este local com o teu cão?": "Have you visited this place with your dog?",
   "Ajuda-nos a manter a informação útil e atualizada.": "Help us keep the information accurate and up to date.",
@@ -317,7 +326,9 @@
       if (next.includes(phrase)) next = next.split(phrase).join(translations[phrase]);
     }
     // Variable counts are rendered after the first page load.
-    next = next.replace(/(\d+)\s+pessoa confirmou/g, '$1 person confirmed')
+    next = next.replace(/\b1 confirmação da comunidade/g, '1 community confirmation')
+      .replace(/(\d+) confirmações da comunidade/g, '$1 community confirmations')
+      .replace(/(\d+)\s+pessoa confirmou/g, '$1 person confirmed')
       .replace(/(\d+)\s+pessoas confirmaram/g, '$1 people confirmed')
       .replace(/(\d+)\s+pessoas/g, '$1 people')
       .replace(/(\d+)\s+locais encontrados/g, '$1 places found')
