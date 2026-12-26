@@ -9,6 +9,7 @@ const panel = `<div id="view-admin" class="hidden">
         <p class="text-sm text-bark/55 mt-1">Tudo o que precisa da tua atenção, sem repetições.</p>
       </div>
       <div class="flex flex-col sm:flex-row items-end gap-2">
+        <a data-community-link class="text-sage font-semibold text-sm" href="/pedidos?view=admin">Gerir pedidos da comunidade</a>
         <button type="button" onclick="refreshAdmin()" class="text-sage font-medium text-sm flex items-center gap-1 whitespace-nowrap">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i> Atualizar tudo
         </button>

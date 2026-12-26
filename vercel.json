@@ -72,6 +72,10 @@
       "dest": "/index.html"
     },
     {
+      "src": "^/pedidos(?:/[0-9a-fA-F-]{36})?/?$",
+      "dest": "/pedidos.html"
+    },
+    {
       "src": "^/.*$",
       "dest": "/index.html"
     }

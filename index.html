@@ -1089,6 +1089,7 @@
     }
 
   </style>
+<style>body:not(.community-enabled) [data-community-link],.community-ineligible{display:none!important}@media(max-width:640px){body.community-enabled nav img[alt="Levo o Cão"]{height:34px;width:auto}body.community-enabled nav>div{gap:.4rem}body.community-enabled nav>div>div{gap:.2rem}}</style><script src="/community-entry.js" defer></script>
 </head>
 
 <body class="h-full bg-cream font-body text-bark">
@@ -1108,6 +1109,7 @@
             <i data-lucide="plus-circle" class="w-5 h-5"></i>
           </button>
 
+          <a data-community-link href="/pedidos" class="p-2 rounded-full hover:bg-sand transition" aria-label="Pedidos da comunidade" title="Pedidos da comunidade"><i data-lucide="message-circle" class="w-5 h-5"></i></a>
           <button id="nav-admin-btn" type="button" onclick="goToAdmin()" class="auth-btn hidden">
             Admin
           </button>
@@ -1534,6 +1536,7 @@
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
             Adicionar primeiro local
           </button>
+          <div id="community-empty-link" data-community-link class="mt-4"><a id="community-empty-anchor" href="/pedidos?view=new" class="text-sage font-semibold text-sm underline underline-offset-4">Procuras alojamento? Pede sugestões à comunidade</a></div>
         </div>
       </div>
     </div>
@@ -4654,6 +4657,12 @@
       if (targetId === 'cards-list' && placesLoaded) {
         if (noResults) {
           noResults.classList.toggle('hidden', locs.length > 0);
+          const communityEmpty = document.getElementById('community-empty-link');
+          if (communityEmpty) {
+            communityEmpty.classList.toggle('community-ineligible', !!currentFilter && currentFilter !== 'Alojamento');
+            const zone = currentLocalityFilter || currentMunicipalityFilter || currentDistrictFilter || '';
+            document.getElementById('community-empty-anchor').href = '/pedidos?view=new' + (zone ? '&zone=' + encodeURIComponent(zone) : '');
+          }
           const isFiltered = getActiveFilterCount() > 0;
           noResults.querySelector('p').textContent = isFiltered
             ? lodgingText('Nenhum local corresponde aos filtros selecionados.', 'No places match the selected filters.')
