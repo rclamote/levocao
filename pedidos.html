@@ -41,6 +41,13 @@ h1{font-size:1.25rem}h2{font-size:1.25rem}h3{font-size:1.25rem}p{margin:.35rem 0
 .chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.65rem 0 .8rem}
 .chips span,.pill{display:inline-flex;align-items:center;border-radius:9999px;background:var(--soft-sage);padding:.25rem .625rem;font-size:.75rem;font-weight:600;color:var(--forest);overflow-wrap:anywhere}
 .pill{display:inline-flex;flex-shrink:0}.pill.gray{background:var(--sand);color:var(--sub)}.pill.alert{background:#ffe5cb;color:#744b22}
+/* Only approved suggestions change the public badge. An answered request remains open until the author resolves it. */
+.pill.awaiting,.card-banner .pill.awaiting{background:#F8EBD2;color:#79531F;border:1px solid #E6CCA0;font-weight:700}
+.pill.answered,.card-banner .pill.answered{background:#DCE8D6;color:#294638;border:1px solid #ADC1A6;font-weight:700}
+.card-banner:has(.pill.awaiting){background:linear-gradient(135deg,#F0E4CF,#F5F0E8 75%,#FFFDF7)}
+.card-banner:has(.pill.answered){background:linear-gradient(135deg,#C9DCC3,#F5F0E8 75%,#FFFDF7)}
+.card-banner:has(.pill.gray){background:linear-gradient(135deg,#E9E5DE,#F5F0E8)}
+
 .request-card .chips span{background:var(--sand);color:rgba(61,44,30,.8);font-weight:500}
 .card-bottom{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-top:.7rem;border-top:1px solid var(--sand);margin-top:auto;color:var(--sage);font-size:.81rem;font-weight:700}
 .card-bottom>span:first-child{display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;color:var(--forest);font-weight:500}
