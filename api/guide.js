@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { attributes: imageAttributes } = require('../photo-thumbnails');
 
 const SITE_URL = 'https://levocao.pt';
 
@@ -167,7 +168,7 @@ function renderGuideCards(places, lang = 'pt') {
     return `
       <article class="bg-white rounded-2xl border border-sand shadow-sm overflow-hidden">
         <a href="${escapeHtml(href)}" class="block text-inherit no-underline">
-          ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}" class="w-full h-40 object-cover" loading="lazy" />` : ''}
+          ${image ? `<img ${imageAttributes(image, 'card')} alt="${escapeHtml(name)}" class="w-full h-40 object-cover" loading="lazy" decoding="async" />` : ''}
           <div class="p-4">
             <p class="text-xs text-sage font-semibold mb-1">${escapeHtml(type)}</p>
             <h3 class="font-display font-bold text-xl leading-tight">${escapeHtml(name)}</h3>

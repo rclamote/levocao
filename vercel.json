@@ -79,5 +79,37 @@
       "src": "^/.*$",
       "dest": "/index.html"
     }
-  ]
+  ],
+  "images": {
+    "sizes": [
+      256,
+      640
+    ],
+    "qualities": [
+      65,
+      70
+    ],
+    "formats": [
+      "image/webp"
+    ],
+    "minimumCacheTTL": 86400,
+    "localPatterns": [
+      {
+        "pathname": "^/__no_local_image_sources__$",
+        "search": ""
+      }
+    ],
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "mezeuxfoblyodjfaooan.supabase.co",
+        "port": "",
+        "pathname": "^/storage/v1/object/public/(place-photos|dog-explorer-photos)/.+\\.(jpg|jpeg|png|webp|JPG|JPEG|PNG|WEBP)$",
+        "search": ""
+      }
+    ],
+    "dangerouslyAllowSVG": false,
+    "contentSecurityPolicy": "script-src 'none'; frame-src 'none'; sandbox;",
+    "contentDispositionType": "inline"
+  }
 }
