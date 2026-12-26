@@ -68,6 +68,8 @@ declare
  name_in text;
  city_in text;
  state_in text;
+ search_in text;
+ page_offset integer;
  result jsonb;
 begin
  if action='status' then
@@ -152,7 +154,37 @@ begin
    return jsonb_build_object('ok',true);
  end if;
  if not admin then raise exception 'Acesso reservado à administração' using errcode='42501'; end if;
- if action='admin' then
+ if action='admin_history' then
+   state_in := coalesce(payload->>'state','');
+   search_in := lower(left(btrim(coalesce(payload->>'search','')),100));
+   page_offset := greatest(0,coalesce((payload->>'offset')::integer,0));
+   if state_in not in ('','pending','open','closed','rejected','withdrawn') then
+     raise exception 'Filtro de estado inválido' using errcode='22023';
+   end if;
+   -- No email, owner ID or other account identifiers: this is a private moderation archive.
+   return (with matching as (
+     select r.* from levocao_community_private.requests r
+     where (state_in='' or r.state=state_in)
+       and (search_in='' or strpos(lower(concat_ws(' ',r.zone,r.dogs,array_to_string(r.conditions,' '))),search_in)>0)
+   ), page as (
+     select * from matching order by created_at desc,id desc limit 25 offset page_offset
+   )
+   select jsonb_build_object('total',(select count(*) from matching),
+     'requests',coalesce((select jsonb_agg(levocao_community_private.request_json(r,false) order by r.created_at desc,r.id desc)
+       from levocao_community_private.requests r join page p on p.id=r.id),'[]'::jsonb)));
+ elsif action='admin_history_detail' then
+   rid := (payload->>'id')::uuid;
+   page_offset := greatest(0,coalesce((payload->>'offset')::integer,0));
+   select * into req from levocao_community_private.requests where id=rid;
+   if not found then raise exception 'Pedido indisponível' using errcode='P0002'; end if;
+   return jsonb_build_object('request',levocao_community_private.request_json(req,false),
+     'total',(select count(*) from levocao_community_private.replies x where x.request_id=rid),
+     'responses',coalesce((select jsonb_agg(jsonb_build_object(
+       'id',x.id,'kind',x.kind,'place_name',x.place_name,'city',x.city,'note',x.note,
+       'state',x.state,'created_at',x.created_at,'approved_at',x.approved_at) order by x.created_at desc,x.id desc)
+       from (select * from levocao_community_private.replies where request_id=rid
+         order by created_at desc,id desc limit 50 offset page_offset) x),'[]'::jsonb));
+ elsif action='admin' then
    return jsonb_build_object(
       'requests',coalesce((select jsonb_agg(levocao_community_private.request_json(r,true) order by r.created_at desc)
         from (select * from levocao_community_private.requests where state in('pending','open','closed') order by created_at desc limit 200) r),'[]'::jsonb),
